@@ -66,7 +66,7 @@ function PlayPageInner() {
       sfx.go();
       router.push(`/room/${room.roomId}`);
     } catch (e) {
-      setError(`Gagal masuk room: ${e instanceof Error ? e.message : e}. Pastikan game server berjalan.`);
+      setError(`Gagal masuk room: ${e instanceof Error ? e.message : e}. Koneksi arena terganggu — coba lagi.`);
     } finally {
       setBusy(false);
     }
@@ -122,7 +122,7 @@ function PlayPageInner() {
   }, []);
 
   return (
-    <PageShell title="Deploy" subtitle="Pilih mode tim, lalu quick match atau room privat dengan kode.">
+    <PageShell title="Masuk Arena" subtitle="Pilih mode tim, lalu cari pertandingan atau pakai kode room privat.">
       {/* mode select */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {MODES.map((m) => (

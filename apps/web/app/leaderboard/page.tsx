@@ -50,7 +50,7 @@ export default function LeaderboardPage() {
   return (
     <PageShell
       title="Leaderboard"
-      subtitle={live ? "Data live dari Supabase." : "Menampilkan data mock — hubungkan Supabase untuk peringkat live."}
+      subtitle={live ? "Peringkat live resmi." : "Menampilkan data contoh — peringkat live aktif setelah akun online."}
     >
       <GlassPanel className="divide-y divide-white/5 p-0">
         {rows.map((r, i) => (

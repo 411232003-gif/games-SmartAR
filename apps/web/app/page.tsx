@@ -15,7 +15,7 @@ const features = [
   {
     icon: Crosshair,
     title: "Kamera = Medan Perang",
-    desc: "Lingkungan nyata lewat kamera belakang jadi arena. Bidik lewat crosshair, tembak lewat HUD.",
+    desc: "Lingkungan nyata lewat kamera belakang jadi arena. Bidik lewat garis bidik, tembak lewat tombol di layar.",
   },
   {
     icon: ScanFace,
@@ -24,18 +24,18 @@ const features = [
   },
   {
     icon: Shield,
-    title: "Server-Authoritative",
-    desc: "Damage, HP, ammo, dan eliminasi dihitung server Colyseus — bukan di HP pemain.",
+    title: "Sistem Fair Play",
+    desc: "Damage, HP, ammo, dan eliminasi dihitung pusat resmi — mustahil dicurangi dari HP pemain.",
   },
   {
     icon: Radio,
-    title: "Multiplayer Real-Time",
+    title: "Mabar Real-Time",
     desc: "Solo, duo, squad. Room publik & privat dengan kode arena hingga 10 pemain.",
   },
   {
     icon: BotMessageSquare,
     title: "AI Navigator",
-    desc: "Asisten Gemini yang paham game — tanya strategi, senjata, atau minta dibukakan halaman.",
+    desc: "Asisten AI yang paham game — tanya strategi, senjata, atau minta dibukakan halaman.",
   },
 ];
 
@@ -90,7 +90,7 @@ export default function Landing() {
           animate={{ opacity: 1, y: 0 }}
           className="font-display text-[11px] uppercase tracking-[0.4em] text-arcyan"
         >
-          Real-World AR Battle Royale
+          Battle Royale di Dunia Nyata
         </motion.p>
         <motion.h1
           initial={{ opacity: 0, y: 16 }}
@@ -122,7 +122,7 @@ export default function Landing() {
             href="/register"
             className="font-display group flex items-center gap-2 rounded-xl border border-ember/70 bg-ember/10 px-8 py-4 text-sm font-bold uppercase tracking-[0.2em] text-[#ffcfad] shadow-ember transition-all hover:bg-ember hover:text-black"
           >
-            Deploy Sekarang
+            Main Sekarang
             <ChevronRight size={16} className="transition-transform group-hover:translate-x-1" />
           </Link>
           <Link

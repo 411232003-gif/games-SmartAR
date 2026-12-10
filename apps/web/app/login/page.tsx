@@ -55,8 +55,8 @@ export default function LoginPage() {
               />
             </Field>
             <p className="text-[10px] leading-relaxed text-arcyan/70">
-              Supabase belum dikonfigurasi — DEV MODE aktif. Profil disimpan
-              lokal di perangkat ini.
+              Akun online belum tersambung — mode latihan aktif. Profil
+              tersimpan di HP ini.
             </p>
           </>
         ) : (

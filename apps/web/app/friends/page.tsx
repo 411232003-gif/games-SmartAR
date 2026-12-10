@@ -57,7 +57,7 @@ export default function FriendsPage() {
   return (
     <PageShell
       title="Squad / Friends"
-      subtitle={isDevMode ? "DEV MODE — daftar teman lokal. Supabase friendships aktif setelah dikonfigurasi." : "Kelola teman dan undang ke room squad."}
+      subtitle={isDevMode ? "Mode latihan — daftar teman tersimpan di HP ini. Pertemanan online aktif setelah akun tersambung." : "Kelola teman dan undang ke room squad."}
     >
       <div className="flex gap-2">
         <input

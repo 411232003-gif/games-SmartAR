@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PageShell, GlassPanel } from "@/components/ui";
-import { configStatus, env } from "@/lib/env";
+import { configStatus } from "@/lib/env";
 import { firestoreStatus } from "@/lib/firebase";
 import { useProfile } from "@/components/useProfile";
 
@@ -21,36 +21,36 @@ export default function SettingsPage() {
 
   const rows: { label: string; ok: boolean | string; note: string }[] = [
     {
-      label: "Supabase Auth & DB",
+      label: "Akun Online",
       ok: configStatus.supabase,
-      note: configStatus.supabase ? "terhubung" : "belum dikonfigurasi — DEV MODE aktif",
+      note: configStatus.supabase ? "tersambung" : "mode latihan — profil di HP ini saja",
     },
     {
-      label: "Game Server",
+      label: "Koneksi Arena",
       ok: configStatus.gameServer,
-      note: env.gameServerUrl,
+      note: configStatus.gameServer ? "siap" : "belum disambungkan",
     },
     {
-      label: "Gemini AI",
+      label: "Asisten AI",
       ok: srv.gemini ?? false,
-      note: srv.gemini ? "aktif" : "fallback lokal (rule-based)",
+      note: srv.gemini ? "aktif" : "mode jawab lokal",
     },
     {
-      label: "Firestore (opsional)",
+      label: "Pencatat Statistik",
       ok: firestoreStatus.enabled,
       note: firestoreStatus.configured
-        ? firestoreStatus.enabled ? "enabled" : "configured, disabled"
-        : "belum dikonfigurasi",
+        ? firestoreStatus.enabled ? "aktif" : "siap, sedang nonaktif"
+        : "belum diaktifkan",
     },
     {
-      label: "Supabase Service Role",
+      label: "Penyimpan Hasil Match",
       ok: srv.supabaseService ?? false,
-      note: srv.supabaseService ? "aktif (server-side)" : "tidak diset",
+      note: srv.supabaseService ? "aktif" : "belum diset",
     },
   ];
 
   return (
-    <PageShell title="Settings" subtitle="Status integrasi & profil operator.">
+    <PageShell title="Settings" subtitle="Kondisi sistem & profil operator.">
       {profile && (
         <GlassPanel ember className="p-4">
           <p className="text-[9px] uppercase tracking-[0.3em] text-white/40">Operator</p>
@@ -77,9 +77,8 @@ export default function SettingsPage() {
       </GlassPanel>
 
       <p className="mt-4 text-[10px] leading-relaxed text-white/35">
-        Semua variabel dikontrol lewat <code>.env.local</code> (lihat{" "}
-        <code>.env.local.example</code>). Secret seperti GEMINI_API_KEY dan
-        SUPABASE_SERVICE_ROLE_KEY tidak pernah diekspos ke browser.
+        Lampu hijau = fitur online. Lampu abu-abu = fitur jalan mode lokal.
+        Semua konfigurasi teknis dikelola admin di balik layar.
       </p>
     </PageShell>
   );

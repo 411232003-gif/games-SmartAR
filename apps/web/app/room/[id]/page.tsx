@@ -83,7 +83,7 @@ export default function WaitingRoomPage() {
   const loadout = getStoredLoadout();
 
   return (
-    <PageShell title={`Staging — ${MODE_LABEL[s.mode] ?? s.mode}`} subtitle="Bagi tim, tekan READY. Match jalan saat kedua tim terisi (kecuali Training).">
+    <PageShell title={`Ruang Siaga — ${MODE_LABEL[s.mode] ?? s.mode}`} subtitle="Bagi tim, tekan READY. Match jalan saat kedua tim terisi (kecuali Training).">
       {/* room code */}
       <GlassPanel ember className="flex items-center justify-between p-4">
         <div>
@@ -192,7 +192,7 @@ export default function WaitingRoomPage() {
             disabled={needsEnemy}
           >
             <span className="flex items-center justify-center gap-2">
-              <Zap size={15} /> Force Start ({players.length}p)
+              <Zap size={15} /> Mulai Paksa ({players.length} pemain)
             </span>
           </EmberButton>
         )}

@@ -89,7 +89,7 @@ export default function ArsenalPage() {
   const equippedId = loadout[slot];
 
   return (
-    <PageShell title="Weapon Arsenal" subtitle="Pilih loadout sebelum deploy. Statistik ini dipakai server saat hitung damage.">
+    <PageShell title="Weapon Arsenal" subtitle="Pilih senjata andalanmu sebelum turun ke arena. Statistiknya menentukan damage di match.">
       {/* slot tabs */}
       <div className="grid grid-cols-4 gap-2">
         {(Object.keys(SLOT_LABEL) as Slot[]).map((s) => (

@@ -72,7 +72,7 @@ export default function AiPage() {
   return (
     <PageShell
       title="AI Navigator"
-      subtitle={gemini === null ? "…" : gemini ? "Powered by Gemini" : "Mode offline — Gemini belum dikonfigurasi (set GEMINI_API_KEY)"}
+      subtitle={gemini === null ? "…" : gemini ? "Asisten AI aktif" : "Asisten lokal — AI belum diaktifkan admin"}
     >
       <div className="glass flex h-[60dvh] flex-col rounded-2xl">
         {/* messages */}
@@ -92,7 +92,7 @@ export default function AiPage() {
                 {m.text}
                 {m.source === "offline" && (
                   <span className="mt-1 block text-[8px] uppercase tracking-widest text-white/30">
-                    offline
+                    lokal
                   </span>
                 )}
               </div>

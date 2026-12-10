@@ -106,7 +106,7 @@ export function BackButton({ label = "Kembali" }: { label?: string }) {
 export function DevBadge() {
   return (
     <span className="font-display rounded border border-arcyan/50 bg-arcyan/10 px-2 py-0.5 text-[10px] uppercase tracking-widest text-arcyan">
-      DEV MODE
+      MODE LATIHAN
     </span>
   );
 }

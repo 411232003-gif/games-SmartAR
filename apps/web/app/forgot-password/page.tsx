@@ -35,7 +35,7 @@ export default function ForgotPasswordPage() {
     <AuthShell title="RESET AKSES" subtitle="Kirim link reset password ke email terdaftar.">
       {isDevMode ? (
         <p className="text-xs text-white/50">
-          DEV MODE tidak memakai password.{" "}
+          Mode latihan tidak memakai password.{" "}
           <Link href="/login" className="text-ember">Kembali ke login</Link>
         </p>
       ) : (

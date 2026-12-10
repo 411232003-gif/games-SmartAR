@@ -38,7 +38,7 @@ export default function InventoryPage() {
   }
 
   return (
-    <PageShell title="Inventory" subtitle="Kapasitas: 24 slot. Perubahan tervalidasi — item consumable diproses server saat match.">
+    <PageShell title="Inventory" subtitle="Kapasitas: 24 slot. Item consumable terpakai otomatis saat match berjalan.">
       <div className="flex flex-wrap gap-2">
         {CATS.map((c) => (
           <button

@@ -26,14 +26,14 @@ import { weaponById, itemById } from "@kasatgas/shared";
 import { sfx } from "@/lib/audio";
 
 const menu = [
-  { href: "/play", icon: Play, label: "PLAY", desc: "Matchmaking & rooms", ember: true },
-  { href: "/arsenal", icon: Crosshair, label: "ARSENAL", desc: "Weapon loadout" },
+  { href: "/play", icon: Play, label: "PLAY", desc: "Cari match & room", ember: true },
+  { href: "/arsenal", icon: Crosshair, label: "ARSENAL", desc: "Senjata andalan" },
   { href: "/inventory", icon: Backpack, label: "INVENTORY", desc: "Item & gear" },
   { href: "/marker", icon: QrCode, label: "MARKER", desc: "QR identitas & loot" },
   { href: "/leaderboard", icon: Trophy, label: "LEADERBOARD", desc: "Peringkat" },
   { href: "/friends", icon: Users, label: "SQUAD", desc: "Teman & tim" },
   { href: "/ai", icon: BotMessageSquare, label: "AI NAVIGATOR", desc: "Asisten game" },
-  { href: "/settings", icon: Settings, label: "SETTINGS", desc: "Profil & konfigurasi" },
+  { href: "/settings", icon: Settings, label: "SETTINGS", desc: "Profil & status" },
 ];
 
 export default function LobbyPage() {
@@ -124,7 +124,7 @@ export default function LobbyPage() {
             className="font-display group flex items-center gap-2 rounded-xl border border-ember/70 bg-ember/15 px-6 py-4 text-sm font-bold uppercase tracking-[0.2em] text-[#ffcfad] shadow-ember transition-all hover:bg-ember hover:text-black"
             onClick={() => sfx.uiClick()}
           >
-            <Play size={18} /> Deploy
+            <Play size={18} /> MAIN
           </Link>
         </GlassPanel>
 

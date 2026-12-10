@@ -377,7 +377,7 @@ export default function GamePage() {
               onClick={startCamera}
               className="font-display mt-5 w-full rounded-xl border border-ember/70 bg-ember/15 py-4 text-sm font-bold uppercase tracking-[0.2em] text-[#ffcfad] shadow-ember transition-all hover:bg-ember hover:text-black"
             >
-              Aktifkan Kamera & Deploy
+              Izinkan Kamera & Mulai
             </button>
             <button onClick={exitMatch} className="mt-3 block w-full text-[10px] uppercase tracking-widest text-white/35 hover:text-danger">
               Batalkan
@@ -527,7 +527,7 @@ export default function GamePage() {
               <p className="font-display text-center text-2xl font-bold uppercase tracking-[0.2em]">
                 <span className="ember-text">{winner === me?.name ? "VICTORY" : "MATCH END"}</span>
               </p>
-              <p className="text-center text-xs text-white/50">Winner: {winner || "—"}</p>
+              <p className="text-center text-xs text-white/50">Pemenang: {winner || "—"}</p>
               <div className="mt-4 divide-y divide-white/5">
                 {results.slice(0, 6).map((r) => (
                   <div key={r.playerId} className="flex items-center gap-2 py-1.5 text-xs">
