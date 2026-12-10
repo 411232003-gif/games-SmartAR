@@ -18,6 +18,10 @@ app.use(
   })
 );
 
+app.get("/", (_req, res) => {
+  res.json({ ok: true, service: "kasatgas-game-server" });
+});
+
 app.get("/health", (_req, res) => {
   res.json({
     ok: true,
