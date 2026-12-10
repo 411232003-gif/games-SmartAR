@@ -1,0 +1,12 @@
+{
+  "name": "KASATGAS — AR Battle Royale",
+  "short_name": "KASATGAS",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#050607",
+  "theme_color": "#ff5500",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

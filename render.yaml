@@ -1,0 +1,20 @@
+# Render Blueprint — deploy game server (WebSocket) dalam 1 klik.
+# Dashboard Render → New → Blueprint → pilih repo ini.
+# Install dari root repo karena workspace dep @kasatgas/shared.
+services:
+  - type: web
+    name: kasatgas-game-server
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npx tsx apps/game-server/src/index.ts
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: GAME_SERVER_ALLOWED_ORIGINS
+        sync: false # isi: https://<app-anda>.vercel.app
+      - key: SUPABASE_URL
+        sync: false # isi: https://zjonodslyadwcphqrdnt.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false # isi: sb_secret_... (lihat .env root Anda)

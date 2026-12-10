@@ -1,0 +1,26 @@
+{
+  "name": "kasatgas-ar-battle-royale",
+  "version": "0.1.0",
+  "private": true,
+  "description": "KASATGAS: Real-world AR Battle Royale — monorepo (Next.js web + Colyseus game server)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm-run-all --parallel dev:web dev:server",
+    "dev:web": "npm run dev --workspace @kasatgas/web",
+    "dev:server": "npm run dev --workspace @kasatgas/game-server",
+    "build": "npm run build --workspace @kasatgas/web",
+    "build:server": "npm run build --workspace @kasatgas/game-server",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "start:server": "npm run start --workspace @kasatgas/game-server"
+  },
+  "devDependencies": {
+    "npm-run-all": "^4.1.5",
+    "typescript": "^5.6.3"
+  },
+  "engines": {
+    "node": ">=18.18.0"
+  }
+}

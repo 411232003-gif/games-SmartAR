@@ -1,0 +1,170 @@
+import type { WeaponDef } from "../types";
+
+/**
+ * Weapon catalog — ALSO USED BY THE GAME SERVER for damage/hit validation.
+ * These numbers are gameplay truth, not UI decoration.
+ */
+export const WEAPONS: WeaponDef[] = [
+  {
+    id: "vortex-ar01",
+    name: "Vortex AR-01",
+    category: "assault_rifle",
+    rarity: "common",
+    damage: 24,
+    pellets: 1,
+    rpm: 540,
+    accuracy: 0.72,
+    rangeMeters: 45,
+    reloadMs: 2100,
+    magazine: 30,
+    reserveAmmo: 90,
+    description:
+      "Rifle serbu serbaguna dengan recoil stabil. Andalan untuk jarak menengah di dalam arena.",
+    unlockedByDefault: true,
+  },
+  {
+    id: "ranger-ar77",
+    name: "Ranger AR-77",
+    category: "assault_rifle",
+    rarity: "rare",
+    damage: 30,
+    pellets: 1,
+    rpm: 460,
+    accuracy: 0.78,
+    rangeMeters: 55,
+    reloadMs: 2300,
+    magazine: 24,
+    reserveAmmo: 72,
+    description:
+      "Varian AR berdamage tinggi dengan laju tembak lebih pelan. Presisi di tangan yang sabar.",
+    unlockedByDefault: false,
+    unlockCost: 1200,
+    unlockLevel: 5,
+  },
+  {
+    id: "phantom-smg07",
+    name: "Phantom SMG-07",
+    category: "submachine_gun",
+    rarity: "uncommon",
+    damage: 15,
+    pellets: 1,
+    rpm: 880,
+    accuracy: 0.6,
+    rangeMeters: 22,
+    reloadMs: 1600,
+    magazine: 36,
+    reserveAmmo: 144,
+    description:
+      "SMG laju-tembak ekstrem untuk jarak dekat. Amunisi terkuras cepat — hitamkan target sebelum reload.",
+    unlockedByDefault: true,
+  },
+  {
+    id: "titan-shotgun",
+    name: "Titan Shotgun",
+    category: "shotgun",
+    rarity: "uncommon",
+    damage: 11,
+    pellets: 8,
+    rpm: 70,
+    accuracy: 0.55,
+    rangeMeters: 12,
+    reloadMs: 2900,
+    magazine: 6,
+    reserveAmmo: 24,
+    description:
+      "Sebaran 8 pellet mematikan dalam radius dekat. Satu tarikan pelatuk, satu keputusan.",
+    unlockedByDefault: true,
+  },
+  {
+    id: "shadow-sniper",
+    name: "Shadow Sniper",
+    category: "sniper_rifle",
+    rarity: "epic",
+    damage: 92,
+    pellets: 1,
+    rpm: 42,
+    accuracy: 0.94,
+    rangeMeters: 80,
+    reloadMs: 3400,
+    magazine: 5,
+    reserveAmmo: 20,
+    description:
+      "Eliminasi presisi jarak jauh. Satu peluru hampir selalu berarti satu nama di kill feed.",
+    unlockedByDefault: false,
+    unlockCost: 2500,
+    unlockLevel: 10,
+  },
+  {
+    id: "nova-pistol",
+    name: "Nova Pistol",
+    category: "pistol",
+    rarity: "common",
+    damage: 22,
+    pellets: 1,
+    rpm: 330,
+    accuracy: 0.68,
+    rangeMeters: 25,
+    reloadMs: 1200,
+    magazine: 12,
+    reserveAmmo: 48,
+    description:
+      "Sidearm ringan dan cepat. Selalu siap saat senjata utama sedang reload.",
+    unlockedByDefault: true,
+  },
+  {
+    id: "viper-p9",
+    name: "Viper P9",
+    category: "pistol",
+    rarity: "rare",
+    damage: 28,
+    pellets: 1,
+    rpm: 300,
+    accuracy: 0.74,
+    rangeMeters: 30,
+    reloadMs: 1300,
+    magazine: 10,
+    reserveAmmo: 40,
+    description: "Pistol kaliber besar dengan hentakan keras dan akurasi tinggi.",
+    unlockedByDefault: false,
+    unlockCost: 800,
+    unlockLevel: 3,
+  },
+  {
+    id: "pulse-blade",
+    name: "Pulse Blade",
+    category: "melee",
+    rarity: "rare",
+    damage: 55,
+    pellets: 1,
+    rpm: 80,
+    accuracy: 1,
+    rangeMeters: 2.5,
+    reloadMs: 0,
+    magazine: 0,
+    reserveAmmo: 0,
+    description:
+      "Pedang energi untuk finisher jarak sangat dekat. Senyap, tanpa amunisi.",
+    unlockedByDefault: true,
+  },
+];
+
+export const weaponById = (id: string) => WEAPONS.find((w) => w.id === id);
+
+export const fireIntervalMs = (w: WeaponDef) => Math.round(60000 / w.rpm);
+
+export const CATEGORY_LABEL: Record<WeaponDef["category"], string> = {
+  assault_rifle: "Assault Rifle",
+  submachine_gun: "SMG",
+  shotgun: "Shotgun",
+  sniper_rifle: "Sniper Rifle",
+  pistol: "Pistol",
+  melee: "Melee",
+};
+
+export const RARITY_COLOR: Record<string, string> = {
+  common: "#9ca3af",
+  uncommon: "#34d399",
+  rare: "#38bdf8",
+  epic: "#c084fc",
+  legendary: "#ff5500",
+};

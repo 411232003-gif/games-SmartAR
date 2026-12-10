@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: #050607;
+  color: #fff;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  min-height: 100dvh;
+}
+
+.font-display {
+  font-family: var(--font-rajdhani), sans-serif;
+}
+
+/* ---------- shared surfaces ---------- */
+.glass {
+  background: linear-gradient(150deg, rgba(14, 16, 18, 0.72), rgba(8, 9, 11, 0.5));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.glass-ember {
+  border: 1px solid rgba(255, 85, 0, 0.45);
+  box-shadow: inset 0 0 20px rgba(255, 85, 0, 0.14),
+    0 0 22px rgba(255, 85, 0, 0.12);
+}
+
+.ember-text {
+  background: linear-gradient(90deg, #ffd7bd, #ff5500 60%, #ffb08a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* thin orange divider beam — echoes the loading art */
+.beam-v {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(255, 85, 0, 0.9),
+    rgba(255, 170, 90, 1),
+    rgba(255, 85, 0, 0.9),
+    transparent
+  );
+  box-shadow: 0 0 18px rgba(255, 85, 0, 0.7), 0 0 60px rgba(255, 85, 0, 0.35);
+}
+
+.beam-h {
+  background: linear-gradient(
+    to right,
+    transparent,
+    rgba(255, 85, 0, 0.9),
+    rgba(255, 170, 90, 1),
+    rgba(255, 85, 0, 0.9),
+    transparent
+  );
+  box-shadow: 0 0 18px rgba(255, 85, 0, 0.7), 0 0 60px rgba(255, 85, 0, 0.35);
+}
+
+.grid-bg {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.hud-chip {
+  @apply glass rounded-lg px-2.5 py-1 font-display text-xs tracking-wider;
+}
+
+/* hitmarker + crack effects canvas stays above video, below HUD text */
+.fx-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* safe area helpers */
+.safe-b {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.safe-t {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* custom scrollbar */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 85, 0, 0.4);
+  border-radius: 3px;
+}
