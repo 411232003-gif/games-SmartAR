@@ -181,8 +181,10 @@ export interface IdentifiedFace {
 
 /**
  * Face-ID targeting: enrolled embeddings (from player_faces) are matched
- * against detected faces each tick. A match resolves the *account* behind
- * the body — works even with multiple enemies, unlike person detection.
+ * against detected faces each tick. Enrollment stores several pose samples
+ * per player (concatenated 128-dim vectors) so matching tolerates angles.
+ * A match resolves the *account* behind the body — works even with multiple
+ * enemies, unlike person detection.
  */
 export function createFaceIdentifier(intervalMs = 350) {
   let api: typeof import("@vladmandic/face-api") | null = null;
@@ -209,10 +211,17 @@ export function createFaceIdentifier(intervalMs = 350) {
             api.nets.faceRecognitionNet.loadFromUri(base),
           ]);
         }
-        roster = enrolled.map((e) => ({
-          playerId: e.playerId,
-          emb: new Float32Array(e.embedding),
-        }));
+        // an embedding may hold several pose samples concatenated (128 dims
+        // each, from guided enrollment) — split into per-sample roster entries
+        roster = enrolled.flatMap((e) => {
+          const out: { playerId: string; emb: Float32Array }[] = [];
+          for (let i = 0; i + 128 <= e.embedding.length; i += 128)
+            out.push({
+              playerId: e.playerId,
+              emb: new Float32Array(e.embedding.slice(i, i + 128)),
+            });
+          return out;
+        });
         return roster.length > 0;
       } catch {
         return false;
