@@ -62,6 +62,9 @@ export default function RegisterPage() {
         </Field>
         {error && <p className="text-xs text-danger">{error}</p>}
         {msg && <p className="text-xs text-arcyan">{msg}</p>}
+        <p className="rounded-lg border border-arcyan/30 bg-arcyan/5 p-2 text-center text-[10px] uppercase tracking-widest text-arcyan/80">
+          Aturan: setelah daftar, kamu wajib scan Face ID sekali sebelum bisa main
+        </p>
         <EmberButton type="submit" disabled={busy} className="w-full">
           {busy ? "Mendaftarkan…" : "Daftar"}
         </EmberButton>

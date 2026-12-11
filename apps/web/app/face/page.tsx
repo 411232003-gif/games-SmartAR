@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageShell, GlassPanel, EmberButton } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase";
 import { getProfile } from "@/lib/player";
@@ -10,6 +11,7 @@ import { ScanFace, Check, CameraOff } from "lucide-react";
 const SAMPLES_NEEDED = 3;
 
 export default function FaceEnrollPage() {
+  const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "scanning" | "saving" | "done" | "enrolled" | "error">("idle");
@@ -96,6 +98,7 @@ export default function FaceEnrollPage() {
       if (error) throw new Error(error.message);
       streamRef.current?.getTracks().forEach((t) => t.stop());
       setStatus("done");
+      setTimeout(() => router.replace("/lobby"), 1500);
     } catch (e) {
       setStatus("error");
       setErr(e instanceof Error ? e.message : String(e));
@@ -104,8 +107,8 @@ export default function FaceEnrollPage() {
 
   return (
     <PageShell
-      title="Face ID"
-      subtitle="Daftarkan wajah sekali — musuh yang membidikmu akan dikenali sistem, dan sebaliknya kamu bisa menembak tubuh mereka tanpa QR."
+      title="Face ID — Wajib"
+      subtitle="Langkah wajib sebelum bermain: daftarkan wajahmu sekali. Setelah itu musuh bisa dikenali kamera — dan kamu pun bisa ditembak lewat wajah."
     >
       <GlassPanel ember className="p-5 text-center">
         <ScanFace size={32} className="mx-auto text-ember" />

@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ROOM_NAME, TEAM_SIZE, MODE_LABEL, weaponById, type MatchMode } from "@kasatgas/shared";
 import { getGameClient, listRooms, findRoomByCode, type ListedRoom } from "@/lib/gameClient";
-import { getStoredLoadout, getProfile } from "@/lib/player";
+import { getStoredLoadout, getProfile, hasFaceEnrolled } from "@/lib/player";
 import { setActiveRoom } from "@/lib/roomStore";
 import { PageShell, GlassPanel, EmberButton } from "@/components/ui";
 import { sfx } from "@/lib/audio";
@@ -137,6 +137,13 @@ function PlayPageInner() {
 
   useEffect(() => {
     void refreshRooms();
+    // Face ID is mandatory — bounce to enrollment if missing
+    void (async () => {
+      const p = await getProfile();
+      if (p && !p.devMode && !(await hasFaceEnrolled(p.id))) {
+        router.replace("/face");
+      }
+    })();
   }, []);
 
   return (

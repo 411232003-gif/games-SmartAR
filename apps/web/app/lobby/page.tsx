@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useProfile } from "@/components/useProfile";
 import { GlassPanel, DevBadge } from "@/components/ui";
-import { signOut, getStoredLoadout } from "@/lib/player";
+import { signOut, getStoredLoadout, hasFaceEnrolled } from "@/lib/player";
 import { getSupabase } from "@/lib/supabase";
 import { isDevMode } from "@/lib/env";
 import InviteListener from "@/components/InviteListener";
@@ -59,6 +59,14 @@ export default function LobbyPage() {
   useEffect(() => {
     if (!loading && !profile) router.replace("/login");
   }, [loading, profile, router]);
+
+  // Face ID is mandatory — account owners must enroll before playing
+  useEffect(() => {
+    if (!profile || profile.devMode) return;
+    void hasFaceEnrolled(profile.id).then((ok) => {
+      if (!ok) router.replace("/face");
+    });
+  }, [profile, router]);
 
   useEffect(() => {
     const sb = getSupabase();

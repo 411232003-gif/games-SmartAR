@@ -161,3 +161,15 @@ export async function signOut() {
   if (sb) await sb.auth.signOut();
   devSignOut();
 }
+
+/** True when the player has enrolled a face embedding (required to play). */
+export async function hasFaceEnrolled(playerId: string): Promise<boolean> {
+  const sb = getSupabase();
+  if (!sb || isDevMode || !playerId) return true; // dev mode exempt
+  const { data } = await sb
+    .from("player_faces")
+    .select("player_id")
+    .eq("player_id", playerId)
+    .maybeSingle();
+  return !!data;
+}
