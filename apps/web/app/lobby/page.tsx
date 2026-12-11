@@ -17,6 +17,7 @@ import {
   Coins,
   Skull,
   Target,
+  ScanFace,
 } from "lucide-react";
 import { useProfile } from "@/components/useProfile";
 import { GlassPanel, DevBadge } from "@/components/ui";
@@ -32,6 +33,7 @@ const menu = [
   { href: "/arsenal", icon: Crosshair, label: "ARSENAL", desc: "Senjata andalan" },
   { href: "/inventory", icon: Backpack, label: "INVENTORY", desc: "Item & gear" },
   { href: "/marker", icon: QrCode, label: "MARKER", desc: "QR identitas & loot" },
+  { href: "/face", icon: ScanFace, label: "FACE ID", desc: "Daftarkan wajah — musuh bisa dikenali kamera" },
   { href: "/leaderboard", icon: Trophy, label: "LEADERBOARD", desc: "Peringkat" },
   { href: "/friends", icon: Users, label: "SQUAD", desc: "Teman & tim" },
   { href: "/ai", icon: BotMessageSquare, label: "AI NAVIGATOR", desc: "Asisten game" },

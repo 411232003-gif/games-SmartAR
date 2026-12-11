@@ -14,7 +14,8 @@ import {
   type MatchResultEntry,
 } from "@kasatgas/shared";
 import { getActiveRoom, setActiveRoom } from "@/lib/roomStore";
-import { createQrDetector, createPersonDetector, type DetectedMarker } from "@/lib/detection";
+import { getSupabase } from "@/lib/supabase";
+import { createQrDetector, createPersonDetector, createFaceIdentifier, type DetectedMarker } from "@/lib/detection";
 import { FxLayer } from "@/lib/fx";
 import { sfx } from "@/lib/audio";
 import {
@@ -73,6 +74,7 @@ export default function GamePage() {
   const streamRef = useRef<MediaStream | null>(null);
   const detectorRef = useRef(createQrDetector());
   const personDetRef = useRef(createPersonDetector());
+  const faceIdRef = useRef(createFaceIdentifier());
   const firingRef = useRef(false);
   const fireTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastShotRef = useRef(0);
@@ -217,6 +219,7 @@ export default function GamePage() {
     streamRef.current = null;
     detectorRef.current.stop();
     personDetRef.current.stop();
+    faceIdRef.current.stop();
     fxRef.current?.stop();
     if (geoWatchRef.current != null) navigator.geolocation.clearWatch(geoWatchRef.current);
   }
@@ -282,6 +285,58 @@ export default function GamePage() {
     void pd.init().then((ok) => {
       if (ok && videoRef.current) pd.start(videoRef.current);
     });
+
+    // Face ID — enrolled faces identify WHICH account a body is, so squad
+    // members can be hit without QR too. Loads models + roster in background.
+    const fid = faceIdRef.current;
+    fid.onMatch((faces) => {
+      const now = Date.now();
+      const st = room?.state as any;
+      const mySid = room!.sessionId;
+      const meP = st?.players.get(mySid);
+      for (const f of faces) {
+        const found = [...(st?.players.entries() ?? [])].find(
+          ([sid, p]: [string, any]) =>
+            sid !== mySid && p.playerId === f.playerId && p.alive &&
+            (!p.team || p.team !== meP?.team)
+        );
+        if (!found) continue;
+        const [fsid, fp] = found as [string, any];
+        // face box → estimated full-body region (whole body becomes shootable)
+        const dist = Math.min(40, Math.max(0.5, 0.22 / Math.max(0.03, f.h)));
+        const bodyH = Math.min(1 - Math.max(0, f.cy - f.h * 1.2), f.h * 4);
+        targetsRef.current.set(fsid, {
+          kind: "player",
+          code: fp.code,
+          name: fp.name,
+          hp: fp.hp,
+          dist,
+          lastAt: now,
+          cx: f.cx,
+          cy: Math.min(0.98, f.cy + f.h * 1.4),
+          w: Math.min(1, f.w * 2.2),
+          h: bodyH,
+        });
+        room!.send(MSG.TARGET_SEEN, { code: fp.code, distanceM: dist, cx: f.cx, cy: f.cy });
+      }
+      setTargets([...targetsRef.current.values()]);
+    });
+    (async () => {
+      const st = room?.state as any;
+      const mySid = room!.sessionId;
+      const ids = [...(st?.players.values() ?? [])]
+        .filter((p: any) => p.playerId)
+        .map((p: any) => p.playerId as string);
+      const sb = getSupabase();
+      if (!sb || ids.length === 0) return;
+      const { data } = await sb
+        .from("player_faces")
+        .select("player_id, embedding")
+        .in("player_id", ids);
+      if (!data?.length) return;
+      const ok = await fid.init(data.map((d: any) => ({ playerId: d.player_id, embedding: d.embedding })));
+      if (ok && videoRef.current) fid.start(videoRef.current);
+    })();
   }
 
   /* ---------- geolocation → zone ---------- */
@@ -372,7 +427,7 @@ export default function GamePage() {
     const loot = targets.find((t) => t.name === "LOOT");
     if (!bestTarget && now - noTargetHintRef.current > 2500) {
       noTargetHintRef.current = now;
-      pushFeed("Bidik orangnya (1v1) atau tahan QR musuh di layar (squad)");
+      pushFeed("Bidik wajah/tubuh musuh atau tahan QR-nya di layar");
     }
     room.send(MSG.SHOOT, {
       targetCode: bestTarget?.target.code,
@@ -440,9 +495,9 @@ export default function GamePage() {
             </h1>
             <p className="mt-2 text-xs leading-relaxed text-white/50">
               Kamera belakang adalah mata senjatamu. Izinkan akses kamera, lalu
-              pegang HP <b>landscape</b>. <b>1v1</b>: cukup bidik orangnya —
-              AI mengenalinya otomatis. <b>Squad</b>: musuh wajib menampilkan
-              QR-nya (tombol <b>QR-KU</b> kiri bawah) supaya sistem tahu dia yang mana.
+              pegang HP <b>landscape</b>. <b>1v1</b>: cukup bidik orangnya.
+              <b>Face ID</b>: wajah musuh yang terdaftar dikenali — seluruh
+              tubuh bisa ditembak. Sisanya: musuh tampilkan <b>QR-KU</b> (kiri bawah).
             </p>
             {camError && (
               <p className="mt-3 rounded-lg border border-danger/40 bg-danger/10 p-2 text-xs text-danger">

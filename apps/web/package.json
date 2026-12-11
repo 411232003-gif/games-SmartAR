@@ -14,6 +14,7 @@
     "@mediapipe/tasks-vision": "^1.3.0",
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.45.4",
+    "@vladmandic/face-api": "^1.7.15",
     "framer-motion": "^11.11.9",
     "jsqr": "^1.4.0",
     "lucide-react": "^0.454.0",

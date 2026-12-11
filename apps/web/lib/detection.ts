@@ -164,3 +164,111 @@ export function createPersonDetector(intervalMs = 300) {
 }
 
 export type PersonDetector = ReturnType<typeof createPersonDetector>;
+
+/* ================= Face ID — identify WHICH player a body is ================= */
+
+export interface IdentifiedFace {
+  /** matched player's profile UUID */
+  playerId: string;
+  /** match distance — lower = more confident */
+  score: number;
+  /** normalized face box */
+  cx: number;
+  cy: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Face-ID targeting: enrolled embeddings (from player_faces) are matched
+ * against detected faces each tick. A match resolves the *account* behind
+ * the body — works even with multiple enemies, unlike person detection.
+ */
+export function createFaceIdentifier(intervalMs = 350) {
+  let api: typeof import("@vladmandic/face-api") | null = null;
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let cb: (faces: IdentifiedFace[]) => void = () => {};
+  let roster: { playerId: string; emb: Float32Array }[] = [];
+  let lastVideoTime = -1;
+  let busy = false;
+
+  const THRESHOLD = 0.55; // euclidean distance — lower = stricter match
+
+  return {
+    /** load ~12MB of models once + set the roster to match against */
+    async init(
+      enrolled: { playerId: string; embedding: number[] }[]
+    ): Promise<boolean> {
+      try {
+        api ??= await import("@vladmandic/face-api");
+        if (!api.nets.ssdMobilenetv1.isLoaded) {
+          const base = "/models/face";
+          await Promise.all([
+            api.nets.ssdMobilenetv1.loadFromUri(base),
+            api.nets.faceLandmark68Net.loadFromUri(base),
+            api.nets.faceRecognitionNet.loadFromUri(base),
+          ]);
+        }
+        roster = enrolled.map((e) => ({
+          playerId: e.playerId,
+          emb: new Float32Array(e.embedding),
+        }));
+        return roster.length > 0;
+      } catch {
+        return false;
+      }
+    },
+    onMatch(fn: (faces: IdentifiedFace[]) => void) {
+      cb = fn;
+    },
+    start(video: HTMLVideoElement) {
+      this.stop();
+      timer = setInterval(() => {
+        if (
+          !api || busy || roster.length === 0 ||
+          video.readyState < 2 || !video.videoWidth ||
+          video.currentTime === lastVideoTime
+        )
+          return;
+        lastVideoTime = video.currentTime;
+        busy = true;
+        void (async () => {
+          try {
+            const faces = await api!
+              .detectAllFaces(video)
+              .withFaceLandmarks()
+              .withFaceDescriptors();
+            const out: IdentifiedFace[] = [];
+            for (const f of faces) {
+              let best: IdentifiedFace | null = null;
+              for (const r of roster) {
+                const d = api!.euclideanDistance(f.descriptor, r.emb);
+                if (d < THRESHOLD && (!best || d < best.score)) {
+                  const b = f.detection.box;
+                  best = {
+                    playerId: r.playerId,
+                    score: d,
+                    cx: (b.x + b.width / 2) / video.videoWidth,
+                    cy: (b.y + b.height / 2) / video.videoHeight,
+                    w: b.width / video.videoWidth,
+                    h: b.height / video.videoHeight,
+                  };
+                }
+              }
+              if (best) out.push(best);
+            }
+            if (out.length) cb(out);
+          } catch { /* frame skipped */ } finally {
+            busy = false;
+          }
+        })();
+      }, intervalMs);
+    },
+    stop() {
+      if (timer) clearInterval(timer);
+      timer = null;
+    },
+  };
+}
+
+export type FaceIdentifier = ReturnType<typeof createFaceIdentifier>;
