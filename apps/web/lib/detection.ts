@@ -16,7 +16,7 @@ import { MARKER_PREFIX } from "@kasatgas/shared";
  */
 
 export interface DetectedMarker {
-  kind: "player" | "loot" | "arena";
+  kind: "player" | "loot" | "arena" | "person";
   code: string;
   /** normalized center on screen, 0..1 */
   cx: number;
@@ -86,3 +86,81 @@ export function createQrDetector(intervalMs = 130): TargetDetector {
     },
   };
 }
+
+/**
+ * Person detector — MediaPipe EfficientDet running fully on-device.
+ * Emits `kind:"person"` boxes; the game maps a detected person to the
+ * enemy ONLY when exactly one enemy is alive (1v1 / last man standing) —
+ * AI can see "someone" but can't tell which account they are, so squad
+ * modes still need the QR marker to disambiguate.
+ */
+export function createPersonDetector(intervalMs = 300) {
+  let det: { detectForVideo: (v: HTMLVideoElement, t: number) => any } | null = null;
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let cb: (m: DetectedMarker[]) => void = () => {};
+  let lastVideoTime = -1;
+
+  return {
+    /** pre-load wasm + model (~20MB once, cached by browser) */
+    async init(): Promise<boolean> {
+      if (det) return true;
+      try {
+        const { FilesetResolver, ObjectDetector } = await import(
+          "@mediapipe/tasks-vision"
+        );
+        const vision = await FilesetResolver.forVisionTasks("/mediapipe-wasm");
+        const opts = (delegate: "GPU" | "CPU") => ({
+          baseOptions: {
+            modelAssetPath: "/models/efficientdet_lite0.tflite",
+            delegate,
+          },
+          runningMode: "VIDEO" as const,
+          scoreThreshold: 0.4,
+          categoryAllowlist: ["person"],
+        });
+        try {
+          det = await ObjectDetector.createFromOptions(vision, opts("GPU"));
+        } catch {
+          det = await ObjectDetector.createFromOptions(vision, opts("CPU"));
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    onDetect(fn: (m: DetectedMarker[]) => void) {
+      cb = fn;
+    },
+    start(video: HTMLVideoElement) {
+      this.stop();
+      timer = setInterval(() => {
+        if (!det || video.readyState < 2 || !video.videoWidth) return;
+        if (video.currentTime === lastVideoTime) return;
+        lastVideoTime = video.currentTime;
+        try {
+          const res = det.detectForVideo(video, performance.now());
+          const found: DetectedMarker[] = [];
+          for (const d of res.detections ?? []) {
+            const b = d.boundingBox;
+            if (!b) continue;
+            found.push({
+              kind: "person",
+              code: "",
+              cx: (b.originX + b.width / 2) / video.videoWidth,
+              cy: (b.originY + b.height / 2) / video.videoHeight,
+              w: b.width / video.videoWidth,
+              h: b.height / video.videoHeight,
+            });
+          }
+          if (found.length) cb(found);
+        } catch { /* frame skipped */ }
+      }, intervalMs);
+    },
+    stop() {
+      if (timer) clearInterval(timer);
+      timer = null;
+    },
+  };
+}
+
+export type PersonDetector = ReturnType<typeof createPersonDetector>;

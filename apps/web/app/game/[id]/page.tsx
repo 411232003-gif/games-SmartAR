@@ -14,7 +14,7 @@ import {
   type MatchResultEntry,
 } from "@kasatgas/shared";
 import { getActiveRoom, setActiveRoom } from "@/lib/roomStore";
-import { createQrDetector, type DetectedMarker } from "@/lib/detection";
+import { createQrDetector, createPersonDetector, type DetectedMarker } from "@/lib/detection";
 import { FxLayer } from "@/lib/fx";
 import { sfx } from "@/lib/audio";
 import {
@@ -72,6 +72,7 @@ export default function GamePage() {
   const fxRef = useRef<FxLayer | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const detectorRef = useRef(createQrDetector());
+  const personDetRef = useRef(createPersonDetector());
   const firingRef = useRef(false);
   const fireTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastShotRef = useRef(0);
@@ -215,6 +216,7 @@ export default function GamePage() {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     detectorRef.current.stop();
+    personDetRef.current.stop();
     fxRef.current?.stop();
     if (geoWatchRef.current != null) navigator.geolocation.clearWatch(geoWatchRef.current);
   }
@@ -253,6 +255,33 @@ export default function GamePage() {
       setTargets([...targetsRef.current.values()]);
     });
     det.start(videoRef.current!);
+
+    // person AI — resolves to the enemy only when exactly 1 is alive (1v1 /
+    // last-man). Squads stay QR-only: a camera can't tell which account a body is.
+    const pd = personDetRef.current;
+    pd.onDetect((markers) => {
+      const now = Date.now();
+      const st = room?.state as any;
+      const mySid = room!.sessionId;
+      const meP = st?.players.get(mySid);
+      const enemies = [...(st?.players.entries() ?? [])].filter(
+        ([sid, p]: [string, any]) =>
+          sid !== mySid && p.alive && (!p.team || p.team !== meP?.team)
+      );
+      if (enemies.length !== 1) return; // ambiguous — QR disambiguates
+      const [esid, ep] = enemies[0] as [string, any];
+      for (const m of markers) {
+        const dist = Math.min(40, Math.max(0.5, 0.8 / Math.max(0.05, m.h)));
+        targetsRef.current.set(esid, {
+          ...m, kind: "player", code: ep.code, name: ep.name, hp: ep.hp, dist, lastAt: now,
+        });
+        room!.send(MSG.TARGET_SEEN, { code: ep.code, distanceM: dist, cx: m.cx, cy: m.cy });
+      }
+      setTargets([...targetsRef.current.values()]);
+    });
+    void pd.init().then((ok) => {
+      if (ok && videoRef.current) pd.start(videoRef.current);
+    });
   }
 
   /* ---------- geolocation → zone ---------- */
@@ -343,7 +372,7 @@ export default function GamePage() {
     const loot = targets.find((t) => t.name === "LOOT");
     if (!bestTarget && now - noTargetHintRef.current > 2500) {
       noTargetHintRef.current = now;
-      pushFeed("Bidik QR musuh sampai terkunci, baru tembak");
+      pushFeed("Bidik orangnya (1v1) atau tahan QR musuh di layar (squad)");
     }
     room.send(MSG.SHOOT, {
       targetCode: bestTarget?.target.code,
@@ -411,9 +440,9 @@ export default function GamePage() {
             </h1>
             <p className="mt-2 text-xs leading-relaxed text-white/50">
               Kamera belakang adalah mata senjatamu. Izinkan akses kamera, lalu
-              pegang HP <b>landscape</b>. Marker lawan harus terlihat jelas.
-              Tunjukkan QR-mu ke musuh lewat tombol <b>QR-KU</b> (kiri bawah) —
-              mereka scan untuk bisa menembakmu, dan kamu pun begitu.
+              pegang HP <b>landscape</b>. <b>1v1</b>: cukup bidik orangnya —
+              AI mengenalinya otomatis. <b>Squad</b>: musuh wajib menampilkan
+              QR-nya (tombol <b>QR-KU</b> kiri bawah) supaya sistem tahu dia yang mana.
             </p>
             {camError && (
               <p className="mt-3 rounded-lg border border-danger/40 bg-danger/10 p-2 text-xs text-danger">
