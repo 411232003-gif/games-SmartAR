@@ -125,25 +125,25 @@ export default function FaceEnrollPage() {
           </>
         )}
 
-        {(status === "scanning" || status === "saving") && (
-          <div className="mt-4">
-            <div className="relative mx-auto w-full max-w-xs overflow-hidden rounded-2xl border border-ember/40">
-              <video ref={videoRef} playsInline muted className="w-full" />
-              <div className="pointer-events-none absolute inset-6 rounded-full border-2 border-ember/60" />
-            </div>
-            <p className="mt-2 text-[11px] text-white/55">
-              {status === "saving"
-                ? "Menyimpan sidik wajah…"
-                : `Dekatkan wajahmu ke lingkaran — sampel ${samples}/${SAMPLES_NEEDED}`}
-            </p>
-            <div className="mx-auto mt-2 h-1.5 w-40 overflow-hidden rounded bg-white/10">
-              <div
-                className="h-full bg-ember transition-all"
-                style={{ width: `${(samples / SAMPLES_NEEDED) * 100}%` }}
-              />
-            </div>
+        {/* video stays mounted (hidden) — srcObject is assigned before
+            status flips to "scanning", so it must exist in the DOM */}
+        <div className={`mt-4 ${status === "scanning" || status === "saving" ? "" : "hidden"}`}>
+          <div className="relative mx-auto w-full max-w-xs overflow-hidden rounded-2xl border border-ember/40">
+            <video ref={videoRef} playsInline muted className="w-full" />
+            <div className="pointer-events-none absolute inset-6 rounded-full border-2 border-ember/60" />
           </div>
-        )}
+          <p className="mt-2 text-[11px] text-white/55">
+            {status === "saving"
+              ? "Menyimpan sidik wajah…"
+              : `Dekatkan wajahmu ke lingkaran — sampel ${samples}/${SAMPLES_NEEDED}`}
+          </p>
+          <div className="mx-auto mt-2 h-1.5 w-40 overflow-hidden rounded bg-white/10">
+            <div
+              className="h-full bg-ember transition-all"
+              style={{ width: `${(samples / SAMPLES_NEEDED) * 100}%` }}
+            />
+          </div>
+        </div>
 
         {status === "done" && (
           <p className="mt-3 flex items-center justify-center gap-1.5 text-sm font-bold uppercase tracking-widest text-emerald-400">
