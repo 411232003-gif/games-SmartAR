@@ -8,6 +8,7 @@ import {
   EVT,
   GAME,
   weaponById,
+  itemById,
   markerText,
   fireIntervalMs,
   type MatchResultEntry,
@@ -26,9 +27,33 @@ import {
   QrCode,
   Package,
   RefreshCw,
+  Cross,
 } from "lucide-react";
 
 type Stage = "setup" | "live" | "eliminated" | "ended";
+
+const SHOT_REASON: Record<string, string> = {
+  target_not_visible: "Target belum terkunci — tahan QR musuh di layar",
+  friendly_fire: "Itu rekan satu tim — tidak kena damage",
+  out_of_range: "Terlalu jauh untuk senjata ini",
+  target_invalid: "Target tidak valid",
+};
+
+interface HudPrefs {
+  scale: number;
+  fireLeft: boolean;
+  radar: boolean;
+  feed: boolean;
+}
+
+function loadHudPrefs(): HudPrefs {
+  const d = { scale: 1, fireLeft: false, radar: true, feed: true };
+  try {
+    return { ...d, ...JSON.parse(localStorage.getItem("kstg_hud") ?? "{}") };
+  } catch {
+    return d;
+  }
+}
 
 interface SeenTarget extends DetectedMarker {
   name: string;
@@ -68,6 +93,8 @@ export default function GamePage() {
   const [heading, setHeading] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [portrait, setPortrait] = useState(false);
+  const [hud] = useState<HudPrefs>(loadHudPrefs);
+  const noTargetHintRef = useRef(0);
 
   const s = room?.state as any;
   const me = s?.players.get(room!.sessionId);
@@ -101,6 +128,8 @@ export default function GamePage() {
         fxRef.current?.damageNumber(t?.cx ?? 0.5, t?.cy ?? 0.4, m.damage);
         if (m.killed) { sfx.kill(); pushFeed(`Kamu mengeliminasi ${m.targetName}`); }
         else pushFeed(`Hit ${m.targetName} -${m.damage}`);
+      } else if (!m.hit && m.shooterId === room.sessionId) {
+        pushFeed(SHOT_REASON[m.reason] ?? "Meleset");
       }
     });
     const offHit = room.onMessage(EVT.YOU_WERE_HIT, (m: any) => {
@@ -168,6 +197,11 @@ export default function GamePage() {
         const DE = DeviceOrientationEvent as any;
         if (DE?.requestPermission) await DE.requestPermission();
       } catch { /* optional */ }
+      // best-effort landscape lock — works on Android PWA; iOS ignores it
+      try {
+        await document.documentElement.requestFullscreen?.();
+        await (screen.orientation as any)?.lock?.("landscape");
+      } catch { /* unsupported — portrait overlay handles it */ }
     } catch (e) {
       setCamError(
         e instanceof DOMException && e.name === "NotAllowedError"
@@ -251,7 +285,14 @@ export default function GamePage() {
     const onOrient = (e: DeviceOrientationEvent) => {
       const anyE = e as any;
       const h = anyE.webkitCompassHeading ?? (e.alpha != null ? 360 - e.alpha : null);
-      if (h != null) setHeading(Math.round(h));
+      if (h != null) {
+        // circular low-pass — raw magnetometer jumps ±30° indoors
+        setHeading((prev) => {
+          if (prev == null) return Math.round(h);
+          const d = ((h - prev + 540) % 360) - 180;
+          return Math.round(prev + d * 0.2);
+        });
+      }
       setPortrait(window.innerHeight > window.innerWidth);
     };
     window.addEventListener("deviceorientation", onOrient);
@@ -300,6 +341,10 @@ export default function GamePage() {
     fxRef.current?.muzzleFlash();
 
     const loot = targets.find((t) => t.name === "LOOT");
+    if (!bestTarget && now - noTargetHintRef.current > 2500) {
+      noTargetHintRef.current = now;
+      pushFeed("Bidik QR musuh sampai terkunci, baru tembak");
+    }
     room.send(MSG.SHOOT, {
       targetCode: bestTarget?.target.code,
       distanceM: bestTarget?.target.dist,
@@ -401,17 +446,23 @@ export default function GamePage() {
         </div>
       )}
 
-      {/* portrait warning */}
-      {portrait && (
-        <div className="absolute left-1/2 top-2 z-30 -translate-x-1/2">
-          <span className="hud-chip flex items-center gap-1.5 border-ember/50 text-ember">
-            <RotateCcw size={12} /> PUTAR HP KE LANDSCAPE
-          </span>
+      {/* portrait warning — iOS cannot lock orientation; make it unmissable */}
+      {portrait && stage === "live" && (
+        <div className="absolute inset-0 z-30 grid place-items-center bg-black/55">
+          <div className="glass glass-ember flex items-center gap-3 rounded-xl px-5 py-4">
+            <RotateCcw size={20} className="text-ember" />
+            <p className="font-display text-sm font-bold uppercase tracking-[0.2em]">
+              Putar HP ke landscape
+            </p>
+          </div>
         </div>
       )}
 
       {/* ======= HUD ======= */}
-      <div className="pointer-events-none absolute inset-0 z-20">
+      <div
+        className="pointer-events-none absolute inset-0 z-20"
+        style={{ zoom: hud.scale }}
+      >
         {/* top bar */}
         <div className="safe-t flex items-start justify-between px-3 pt-3">
           {/* HP/armor */}
@@ -442,13 +493,24 @@ export default function GamePage() {
             )}
           </div>
 
-          {/* exit + radar */}
+          {/* exit + radar + weapon chip */}
           <div className="flex flex-col items-end gap-2">
             <button onClick={exitMatch} className="pointer-events-auto glass rounded-lg p-2 text-white/60 hover:text-danger">
               <X size={16} />
             </button>
-            <div className="glass h-16 w-16 rounded-full border-white/10 p-1">
-              <RadarCanvas targets={targets} heading={heading} />
+            {hud.radar && (
+              <div className="glass h-16 w-16 rounded-full border-white/10 p-1">
+                <RadarCanvas targets={targets} heading={heading} />
+              </div>
+            )}
+            <div className="glass rounded-xl px-3 py-1.5 text-right">
+              <p className="font-display max-w-[120px] truncate text-[8px] uppercase tracking-[0.2em] text-ember">
+                {myWeapon?.name ?? "—"}
+              </p>
+              <p className="font-display text-sm font-bold leading-none">
+                {myWeapon?.category === "melee" ? "∞" : myAmmo}
+                <span className="text-[9px] font-normal text-white/40"> /{me?.reserveAmmo ?? 0}</span>
+              </p>
             </div>
           </div>
         </div>
@@ -498,11 +560,13 @@ export default function GamePage() {
         )}
 
         {/* kill feed */}
-        <div className="absolute left-3 top-[38%] flex flex-col gap-1">
-          {feed.map((f, i) => (
-            <span key={i} className="hud-chip text-[10px] text-white/70">{f}</span>
-          ))}
-        </div>
+        {hud.feed && (
+          <div className="absolute left-3 top-[38%] flex flex-col gap-1">
+            {feed.map((f, i) => (
+              <span key={i} className="hud-chip text-[10px] text-white/70">{f}</span>
+            ))}
+          </div>
+        )}
 
         {/* eliminated overlay */}
         {stage === "eliminated" && (
@@ -572,19 +636,29 @@ export default function GamePage() {
                 onClick={() => { room.send(MSG.USE_ITEM, { itemId: me.utilityItem }); sfx.pickup(); }}
                 className="mt-2 w-full rounded-lg border border-arcyan/50 px-2 py-1.5 font-display text-[10px] uppercase tracking-wider text-arcyan"
               >
-                Pakai: {me.utilityItem}
+                Pakai: {itemById(me.utilityItem)?.name ?? me.utilityItem}
               </button>
             )}
           </div>
         )}
 
         {/* bottom controls */}
-        <div className="safe-b absolute inset-x-0 bottom-0 flex items-end justify-between px-4 pb-4">
+        <div className={`safe-b absolute inset-x-0 bottom-0 flex items-end justify-between px-4 pb-4 ${hud.fireLeft ? "flex-row-reverse" : ""}`}>
           {/* left cluster */}
           <div className="pointer-events-auto flex flex-col gap-2">
             <button onClick={() => setShowInv((v) => !v)} className="glass flex h-12 w-12 items-center justify-center rounded-xl text-white/70">
               <Backpack size={18} />
             </button>
+            {me?.utilityItem && (
+              <button
+                onClick={() => { room.send(MSG.USE_ITEM, { itemId: me.utilityItem }); sfx.pickup(); }}
+                className="glass flex h-12 w-12 flex-col items-center justify-center rounded-xl text-emerald-400"
+                title={`Pakai ${itemById(me.utilityItem)?.name ?? me.utilityItem}`}
+              >
+                <Cross size={18} />
+                <span className="mt-0.5 text-[7px] font-bold tracking-widest">MED</span>
+              </button>
+            )}
             <button onClick={() => setShowMarker(true)} className="glass flex h-12 w-12 flex-col items-center justify-center rounded-xl text-arcyan">
               <QrCode size={18} />
               <span className="mt-0.5 text-[7px] font-bold tracking-widest">QR-KU</span>

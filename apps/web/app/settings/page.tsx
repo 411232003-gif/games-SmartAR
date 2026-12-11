@@ -11,13 +11,32 @@ interface ServerStatus {
   supabaseService?: boolean;
 }
 
+interface HudPrefs {
+  scale: number;
+  fireLeft: boolean;
+  radar: boolean;
+  feed: boolean;
+}
+
+const HUD_DEFAULT: HudPrefs = { scale: 1, fireLeft: false, radar: true, feed: true };
+
 export default function SettingsPage() {
   const { profile } = useProfile();
   const [srv, setSrv] = useState<ServerStatus>({});
+  const [hud, setHud] = useState<HudPrefs>(HUD_DEFAULT);
 
   useEffect(() => {
     fetch("/api/status").then((r) => r.json()).then(setSrv).catch(() => {});
+    try {
+      setHud({ ...HUD_DEFAULT, ...JSON.parse(localStorage.getItem("kstg_hud") ?? "{}") });
+    } catch { /* defaults */ }
   }, []);
+
+  function saveHud(next: Partial<HudPrefs>) {
+    const merged = { ...hud, ...next };
+    setHud(merged);
+    localStorage.setItem("kstg_hud", JSON.stringify(merged));
+  }
 
   const rows: { label: string; ok: boolean | string; note: string }[] = [
     {
@@ -72,6 +91,61 @@ export default function SettingsPage() {
               className={`h-2.5 w-2.5 rounded-full ${r.ok ? "bg-emerald-400" : "bg-white/20"}`}
               style={r.ok ? { boxShadow: "0 0 8px #34d399" } : undefined}
             />
+          </div>
+        ))}
+      </GlassPanel>
+
+      {/* HUD customization */}
+      <GlassPanel className="mt-4 p-4">
+        <p className="text-[9px] uppercase tracking-[0.3em] text-white/40">
+          Kustomisasi HUD
+        </p>
+
+        <div className="mt-3 flex items-center justify-between">
+          <p className="font-display text-xs font-bold uppercase tracking-wider">Ukuran HUD</p>
+          <div className="flex gap-1.5">
+            {([["Kecil", 0.85], ["Normal", 1], ["Besar", 1.15]] as const).map(([label, v]) => (
+              <button
+                key={label}
+                onClick={() => saveHud({ scale: v })}
+                className={`font-display rounded-lg border px-3 py-1.5 text-[10px] uppercase tracking-widest ${
+                  hud.scale === v ? "border-ember/70 bg-ember/15 text-ember" : "border-white/15 text-white/45"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between">
+          <p className="font-display text-xs font-bold uppercase tracking-wider">Tombol Tembak</p>
+          <div className="flex gap-1.5">
+            {([["Kanan", false], ["Kiri", true]] as const).map(([label, v]) => (
+              <button
+                key={label}
+                onClick={() => saveHud({ fireLeft: v })}
+                className={`font-display rounded-lg border px-3 py-1.5 text-[10px] uppercase tracking-widest ${
+                  hud.fireLeft === v ? "border-ember/70 bg-ember/15 text-ember" : "border-white/15 text-white/45"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {([["Radar", "radar"], ["Kill Feed", "feed"]] as const).map(([label, key]) => (
+          <div key={key} className="mt-3 flex items-center justify-between">
+            <p className="font-display text-xs font-bold uppercase tracking-wider">{label}</p>
+            <button
+              onClick={() => saveHud({ [key]: !hud[key] })}
+              className={`font-display rounded-lg border px-3 py-1.5 text-[10px] uppercase tracking-widest ${
+                hud[key] ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-400" : "border-white/15 text-white/45"
+              }`}
+            >
+              {hud[key] ? "Tampil" : "Sembunyi"}
+            </button>
           </div>
         ))}
       </GlassPanel>

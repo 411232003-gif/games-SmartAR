@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -21,8 +21,10 @@ import {
 import { useProfile } from "@/components/useProfile";
 import { GlassPanel, DevBadge } from "@/components/ui";
 import { signOut, getStoredLoadout } from "@/lib/player";
+import { getSupabase } from "@/lib/supabase";
+import { isDevMode } from "@/lib/env";
 import InviteListener from "@/components/InviteListener";
-import { weaponById, itemById } from "@kasatgas/shared";
+import { weaponById, itemById, MODE_LABEL } from "@kasatgas/shared";
 import { sfx } from "@/lib/audio";
 
 const menu = [
@@ -36,13 +38,36 @@ const menu = [
   { href: "/settings", icon: Settings, label: "SETTINGS", desc: "Profil & status" },
 ];
 
+interface HistoryRow {
+  id: string;
+  placement: number | null;
+  kills: number;
+  damage_dealt: number;
+  survival_ms: number;
+  xp_gained: number;
+  created_at: string;
+  matches: { mode: string; started_at: string | null; ended_at: string | null } | null;
+}
+
 export default function LobbyPage() {
   const { profile, loading } = useProfile();
   const router = useRouter();
+  const [history, setHistory] = useState<HistoryRow[]>([]);
 
   useEffect(() => {
     if (!loading && !profile) router.replace("/login");
   }, [loading, profile, router]);
+
+  useEffect(() => {
+    const sb = getSupabase();
+    if (!sb || isDevMode || !profile || profile.devMode) return;
+    sb.from("match_results")
+      .select("id, placement, kills, damage_dealt, survival_ms, xp_gained, created_at, matches(mode, started_at, ended_at)")
+      .eq("player_id", profile.id)
+      .order("created_at", { ascending: false })
+      .limit(6)
+      .then(({ data }) => setHistory((data as unknown as HistoryRow[]) ?? []));
+  }, [profile]);
 
   if (loading || !profile) {
     return (
@@ -127,6 +152,40 @@ export default function LobbyPage() {
             <Play size={18} /> MAIN
           </Link>
         </GlassPanel>
+
+        {/* match history */}
+        {history.length > 0 && (
+          <GlassPanel className="mt-4 p-0">
+            <p className="border-b border-white/10 px-4 py-2.5 font-display text-[10px] uppercase tracking-[0.3em] text-white/40">
+              Riwayat Match
+            </p>
+            <div className="divide-y divide-white/5">
+              {history.map((h) => {
+                const mins = Math.floor(h.survival_ms / 60000);
+                const secs = Math.floor((h.survival_ms % 60000) / 1000);
+                const matchMins = h.matches?.started_at && h.matches?.ended_at
+                  ? Math.round((new Date(h.matches.ended_at).getTime() - new Date(h.matches.started_at).getTime()) / 60000)
+                  : null;
+                return (
+                  <div key={h.id} className="flex items-center gap-3 px-4 py-2.5 text-xs">
+                    <span className={`font-display w-8 font-bold ${h.placement === 1 ? "text-ember" : "text-white/40"}`}>
+                      #{h.placement ?? "—"}
+                    </span>
+                    <span className="font-display flex-1 uppercase tracking-wider">
+                      {MODE_LABEL[h.matches?.mode ?? ""] ?? h.matches?.mode ?? "—"}
+                    </span>
+                    <span className="text-white/50">{h.kills}K · {h.damage_dealt}dmg</span>
+                    <span className="text-white/40">
+                      {mins}:{String(secs).padStart(2, "0")}
+                      {matchMins != null && <span className="text-white/25"> /{matchMins}m</span>}
+                    </span>
+                    <span className="text-arcyan">+{h.xp_gained}xp</span>
+                  </div>
+                );
+              })}
+            </div>
+          </GlassPanel>
+        )}
 
         {/* menu grid — landscape friendly 4-col */}
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">

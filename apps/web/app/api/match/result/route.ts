@@ -76,5 +76,32 @@ export async function POST(req: Request) {
   if (pErr) {
     return NextResponse.json({ error: "results_failed" }, { status: 500 });
   }
+
+  // accumulate lifetime stats — without this XP/wins/matches stay 0 forever
+  const ids = rows.map((r) => r.player_id).filter((x): x is string => !!x);
+  if (ids.length) {
+    const { data: stats } = await sb
+      .from("player_stats")
+      .select("player_id, xp, wins, matches_played, kills")
+      .in("player_id", ids);
+    const byId = new Map((stats ?? []).map((r: any) => [r.player_id, r]));
+    for (const e of b.entries) {
+      if (!e.playerId || !UUID.test(e.playerId)) continue;
+      const cur = byId.get(e.playerId);
+      const xp = (cur?.xp ?? 0) + e.xpGained;
+      await sb.from("player_stats").upsert(
+        {
+          player_id: e.playerId,
+          xp,
+          level: 1 + Math.floor(xp / 1000),
+          wins: (cur?.wins ?? 0) + (e.placement === 1 ? 1 : 0),
+          matches_played: (cur?.matches_played ?? 0) + 1,
+          kills: (cur?.kills ?? 0) + e.kills,
+        },
+        { onConflict: "player_id" }
+      );
+    }
+  }
+
   return NextResponse.json({ ok: true, matchId: match.id });
 }

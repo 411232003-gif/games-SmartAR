@@ -52,14 +52,14 @@ export function createQrDetector(intervalMs = 130): TargetDetector {
       this.stop();
       timer = setInterval(() => {
         if (!g || video.readyState < 2 || !video.videoWidth) return;
-        const scale = Math.min(1, 480 / video.videoWidth);
+        const scale = Math.min(1, 640 / video.videoWidth);
         canvas.width = Math.round(video.videoWidth * scale);
         canvas.height = Math.round(video.videoHeight * scale);
         g.drawImage(video, 0, 0, canvas.width, canvas.height);
         const img = g.getImageData(0, 0, canvas.width, canvas.height);
         const found: DetectedMarker[] = [];
         const qr = jsQR(img.data, img.width, img.height, {
-          inversionAttempts: "dontInvert",
+          inversionAttempts: "attemptBoth",
         });
         if (qr) {
           const parsed = parseMarkerText(qr.data);
