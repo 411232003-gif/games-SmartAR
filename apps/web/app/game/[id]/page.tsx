@@ -367,6 +367,8 @@ export default function GamePage() {
             <p className="mt-2 text-xs leading-relaxed text-white/50">
               Kamera belakang adalah mata senjatamu. Izinkan akses kamera, lalu
               pegang HP <b>landscape</b>. Marker lawan harus terlihat jelas.
+              Tunjukkan QR-mu ke musuh lewat tombol <b>QR-KU</b> (kiri bawah) —
+              mereka scan untuk bisa menembakmu, dan kamu pun begitu.
             </p>
             {camError && (
               <p className="mt-3 rounded-lg border border-danger/40 bg-danger/10 p-2 text-xs text-danger">
@@ -583,8 +585,9 @@ export default function GamePage() {
             <button onClick={() => setShowInv((v) => !v)} className="glass flex h-12 w-12 items-center justify-center rounded-xl text-white/70">
               <Backpack size={18} />
             </button>
-            <button onClick={() => setShowMarker(true)} className="glass flex h-12 w-12 items-center justify-center rounded-xl text-arcyan">
+            <button onClick={() => setShowMarker(true)} className="glass flex h-12 w-12 flex-col items-center justify-center rounded-xl text-arcyan">
               <QrCode size={18} />
+              <span className="mt-0.5 text-[7px] font-bold tracking-widest">QR-KU</span>
             </button>
           </div>
 

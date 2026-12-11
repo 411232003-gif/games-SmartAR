@@ -8,7 +8,8 @@ import { getStoredLoadout, getProfile } from "@/lib/player";
 import { setActiveRoom } from "@/lib/roomStore";
 import { PageShell, GlassPanel, EmberButton } from "@/components/ui";
 import { sfx } from "@/lib/audio";
-import { Zap, Plus, KeyRound, RefreshCw, Users, GraduationCap } from "lucide-react";
+import { Zap, Plus, KeyRound, RefreshCw, Users, GraduationCap, ScanLine } from "lucide-react";
+import QrScanner from "@/components/QrScanner";
 
 const MODES: { id: MatchMode; icon: typeof Users; desc: string }[] = [
   { id: "1v1", icon: Zap, desc: "Duel satu lawan satu" },
@@ -26,6 +27,7 @@ function PlayPageInner() {
   const [rooms, setRooms] = useState<ListedRoom[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [scanning, setScanning] = useState(false);
 
   // invite link: ?code=XXXX&team=A pre-fills join
   useEffect(() => {
@@ -93,13 +95,14 @@ function PlayPageInner() {
     }
   }
 
-  async function joinByCode() {
+  async function joinByCode(raw?: string) {
+    const c = (raw ?? code).trim().toUpperCase();
     if (!(await guardLoadout())) return;
     setBusy(true);
     setError("");
     try {
-      const found = await findRoomByCode(code);
-      if (!found) throw new Error(`Room dengan kode "${code.toUpperCase()}" tidak ditemukan.`);
+      const found = await findRoomByCode(c);
+      if (!found) throw new Error(`Room dengan kode "${c}" tidak ditemukan.`);
       const opts = await joinOptions();
       const room = await getGameClient().joinById(found.roomId, { ...opts, priv: true });
       setActiveRoom(room);
@@ -111,6 +114,21 @@ function PlayPageInner() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function onScanResult(text: string) {
+    setScanning(false);
+    // accept: join URL (?code=XXXX), KSTG:ROOM:XXXX, or a bare room code
+    const m =
+      text.match(/[?&]code=([A-Za-z0-9]{4,6})\b/i) ??
+      text.match(/KSTG:ROOM:([A-Z0-9]{4,6})/i) ??
+      text.trim().match(/^([A-Za-z0-9]{4,6})$/);
+    if (!m) {
+      setError("QR itu bukan kode arena — scan QR dari Ruang Siaga teman.");
+      return;
+    }
+    setCode(m[1].toUpperCase());
+    void joinByCode(m[1]);
   }
 
   async function refreshRooms() {
@@ -188,12 +206,22 @@ function PlayPageInner() {
             <EmberButton variant="ghost" onClick={createPrivate} disabled={busy} className="flex-1">
               <span className="flex items-center justify-center gap-1.5"><Plus size={14} /> Buat</span>
             </EmberButton>
-            <EmberButton variant="cyan" onClick={joinByCode} disabled={busy || code.length < 4} className="flex-1">
+            <EmberButton variant="cyan" onClick={() => joinByCode()} disabled={busy || code.length < 4} className="flex-1">
               <span className="flex items-center justify-center gap-1.5"><KeyRound size={14} /> Join</span>
             </EmberButton>
           </div>
+          <button
+            onClick={() => setScanning(true)}
+            className="flex items-center justify-center gap-1.5 rounded-lg border border-arcyan/40 py-2 text-[10px] uppercase tracking-widest text-arcyan hover:bg-arcyan/10"
+          >
+            <ScanLine size={13} /> Scan QR dari layar teman
+          </button>
         </GlassPanel>
       </div>
+
+      {scanning && (
+        <QrScanner onResult={onScanResult} onClose={() => setScanning(false)} />
+      )}
 
       {error && <p className="mt-3 text-xs text-danger">{error}</p>}
 

@@ -7,7 +7,8 @@ import { getActiveRoom, setActiveRoom } from "@/lib/roomStore";
 import { getStoredLoadout } from "@/lib/player";
 import { GlassPanel, EmberButton, PageShell } from "@/components/ui";
 import { sfx } from "@/lib/audio";
-import { Check, Copy, QrCode, Shield, Zap, ArrowLeftRight, UserPlus } from "lucide-react";
+import { Check, Copy, QrCode, Shield, Zap, ArrowLeftRight, UserPlus, X } from "lucide-react";
+import QRCode from "react-qr-code";
 import { sendInvite } from "@/lib/invites";
 
 export default function WaitingRoomPage() {
@@ -16,6 +17,7 @@ export default function WaitingRoomPage() {
   const [, force] = useReducer((x) => x + 1, 0);
   const [copied, setCopied] = useState(false);
   const [inviteMsg, setInviteMsg] = useState("");
+  const [showJoinQr, setShowJoinQr] = useState(false);
   const room = getActiveRoom();
 
   useEffect(() => {
@@ -97,11 +99,43 @@ export default function WaitingRoomPage() {
           <EmberButton variant="ghost" onClick={copyCode} className="px-3 py-2">
             {copied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
           </EmberButton>
-          <EmberButton variant="cyan" onClick={() => router.push("/marker")} className="px-3 py-2">
-            <span className="flex items-center gap-1.5"><QrCode size={14} /> Marker</span>
+          <EmberButton variant="cyan" onClick={() => setShowJoinQr(true)} className="px-3 py-2">
+            <span className="flex items-center gap-1.5"><QrCode size={14} /> QR Join</span>
+          </EmberButton>
+          <EmberButton variant="ghost" onClick={() => router.push("/marker")} className="px-3 py-2">
+            Marker
           </EmberButton>
         </div>
       </GlassPanel>
+
+      {/* join QR overlay — friend scans with phone camera or in-app scanner */}
+      {showJoinQr && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/95 p-4">
+          <button
+            onClick={() => setShowJoinQr(false)}
+            className="absolute right-4 top-4 rounded-full border border-white/30 p-2 text-white/70"
+            aria-label="Tutup"
+          >
+            <X size={18} />
+          </button>
+          <div className="text-center">
+            <div className="inline-block rounded-2xl bg-white p-5">
+              <QRCode
+                value={`${window.location.origin}/play?code=${s.roomCode}`}
+                size={220}
+              />
+              <p className="font-display mt-3 text-2xl font-bold tracking-[0.4em] text-black">
+                {s.roomCode}
+              </p>
+            </div>
+            <p className="mt-3 text-[11px] text-white/55">
+              Teman scan pakai kamera HP → link langsung terbuka → tekan Join.
+              <br />
+              Atau di dalam game: halaman Play → tombol Scan.
+            </p>
+          </div>
+        </div>
+      )}
 
       {inviteMsg && <p className="mt-2 text-xs text-arcyan">{inviteMsg}</p>}
 
