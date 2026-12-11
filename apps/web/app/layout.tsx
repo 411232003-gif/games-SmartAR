@@ -14,6 +14,11 @@ export const metadata: Metadata = {
   description:
     "Battle Royale dunia nyata berbasis AR. Kamera HP-mu adalah medan perang.",
   manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "KASATGAS",
+  },
 };
 
 export const viewport: Viewport = {
