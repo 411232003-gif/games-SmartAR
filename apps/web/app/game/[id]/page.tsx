@@ -18,6 +18,7 @@ import { getSupabase } from "@/lib/supabase";
 import { createQrDetector, createPersonDetector, createFaceIdentifier, type DetectedMarker } from "@/lib/detection";
 import { FxLayer } from "@/lib/fx";
 import { sfx } from "@/lib/audio";
+import WeaponView from "@/components/WeaponView";
 import {
   Crosshair,
   Camera,
@@ -98,6 +99,9 @@ export default function GamePage() {
   const [portrait, setPortrait] = useState(false);
   const [hud] = useState<HudPrefs>(loadHudPrefs);
   const noTargetHintRef = useRef(0);
+  const [fireTick, setFireTick] = useState(0);
+  const [tagCard, setTagCard] = useState<{ from: string; weaponId?: string; damage: number } | null>(null);
+  const tagTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const s = room?.state as any;
   const me = s?.players.get(room!.sessionId);
@@ -127,8 +131,11 @@ export default function GamePage() {
       if (m.hit && m.shooterId === room.sessionId) {
         sfx.hitConfirm();
         const t = targetsRef.current.get(m.targetId);
-        fxRef.current?.hitMarker(t?.cx ?? 0.5, t?.cy ?? 0.5, m.killed);
-        fxRef.current?.damageNumber(t?.cx ?? 0.5, t?.cy ?? 0.4, m.damage);
+        const dr = (room.state as any)?.drones?.get(m.targetId);
+        const hx = t?.cx ?? dr?.x ?? 0.5;
+        const hy = t?.cy ?? dr?.y ?? 0.5;
+        fxRef.current?.hitMarker(hx, hy, m.killed);
+        fxRef.current?.damageNumber(hx, hy - 0.1, m.damage);
         if (m.killed) { sfx.kill(); pushFeed(`Kamu mengeliminasi ${m.targetName}`); }
         else pushFeed(`Hit ${m.targetName} -${m.damage}`);
       } else if (!m.hit && m.shooterId === room.sessionId) {
@@ -140,7 +147,12 @@ export default function GamePage() {
       fxRef.current?.damageFlash();
       fxRef.current?.crack(0.35 + Math.random() * 0.3, 0.3 + Math.random() * 0.4);
       pushFeed(`${m.from} menembakmu -${m.damage}`);
+      // tag card — who shot you, like Light Wars
+      setTagCard({ from: m.from, weaponId: m.weaponId, damage: m.damage });
+      if (tagTimerRef.current) clearTimeout(tagTimerRef.current);
+      tagTimerRef.current = setTimeout(() => setTagCard(null), 3200);
     });
+    const offFeed = room.onMessage(EVT.KILL_FEED, (m: any) => pushFeed(m.text));
     const offElim = room.onMessage(EVT.ELIMINATED, (m: any) => {
       pushFeed(`${m.byName} ▸ ${m.name} (#${m.placement})`);
       if (m.playerId === room.sessionId) {
@@ -169,7 +181,7 @@ export default function GamePage() {
       if (m.code === "target_not_visible") pushFeed("Target tidak terverifikasi");
     });
     return () => {
-      [offState, offShot, offHit, offElim, offZone, offEnd, offRej].forEach(
+      [offState, offShot, offHit, offFeed, offElim, offZone, offEnd, offRej].forEach(
         (f) => typeof f === "function" && f()
       );
     };
@@ -423,17 +435,38 @@ export default function GamePage() {
     else if (cat === "melee") sfx.melee();
     else sfx.shot();
     fxRef.current?.muzzleFlash();
+    setFireTick((t) => t + 1);
+
+    let targetCode = bestTarget?.target.code;
+    let distanceM = bestTarget?.target.dist;
+    let aimError = bestTarget?.aimError ?? 1;
+    const drones: any[] = (room.state as any)?.drones
+      ? [...(room.state as any).drones.values()]
+      : [];
+    // training drones: valid target when the crosshair is inside its box
+    const drone =
+      !targetCode &&
+      drones.find(
+        (d) =>
+          Math.abs(d.x - 0.5) < d.w / 2 + 0.04 &&
+          Math.abs(d.y - 0.5) < d.h / 2 + 0.04
+      );
+    if (drone) {
+      targetCode = drone.code;
+      distanceM = drone.dist;
+      aimError = Math.min(1, Math.hypot(drone.x - 0.5, drone.y - 0.5) * 2.2);
+    }
 
     const loot = targets.find((t) => t.name === "LOOT");
-    if (!bestTarget && now - noTargetHintRef.current > 2500) {
+    if (!bestTarget && !drone && now - noTargetHintRef.current > 2500) {
       noTargetHintRef.current = now;
-      pushFeed("Bidik wajah/tubuh musuh atau tahan QR-nya di layar");
+      pushFeed(
+        drones.length
+          ? "Bidik drone ke tengah crosshair lalu tembak"
+          : "Bidik wajah/tubuh musuh atau tahan QR-nya di layar"
+      );
     }
-    room.send(MSG.SHOOT, {
-      targetCode: bestTarget?.target.code,
-      distanceM: bestTarget?.target.dist,
-      aimError: bestTarget?.aimError ?? 1,
-    });
+    room.send(MSG.SHOOT, { targetCode, distanceM, aimError });
     if (loot) { /* loot shown via separate button */ }
   }, [room, me, myWeapon, bestTarget, targets]);
 
@@ -462,6 +495,7 @@ export default function GamePage() {
   }
 
   const lootTarget = targets.find((t) => t.name === "LOOT");
+  const drones: any[] = s?.drones ? [...s.drones.values()] : [];
 
   async function exitMatch() {
     stopCamera();
@@ -571,6 +605,9 @@ export default function GamePage() {
           <div className="flex flex-col items-center gap-1">
             <span className="hud-chip text-ember">{mm}:{ss}</span>
             <span className="hud-chip">{s?.playersAlive ?? 0} ALIVE · {me?.kills ?? 0} KILLS</span>
+            {(s?.wave ?? 0) > 0 && (
+              <span className="hud-chip border-danger/50 text-danger">DRONE WAVE {s.wave}</span>
+            )}
             {zoneMsg && <span className="hud-chip animate-pulse border-ember/60 text-ember">{zoneMsg}</span>}
             {heading != null && (
               <span className="hud-chip text-arcyan">{compassLabel(heading)} {heading}°</span>
@@ -632,6 +669,46 @@ export default function GamePage() {
             </div>
           </div>
         ))}
+        {/* training drones */}
+        {drones.map((d: any) => (
+          <div
+            key={d.code}
+            className="absolute -translate-x-1/2 -translate-y-1/2"
+            style={{ left: `${d.x * 100}%`, top: `${d.y * 100}%` }}
+          >
+            <div className="drone-bob flex flex-col items-center">
+              <DroneSprite boss={d.boss} size={d.boss ? 110 : 72} />
+              <div className={`mt-0.5 h-1 overflow-hidden rounded bg-white/15 ${d.boss ? "w-24" : "w-14"}`}>
+                <div className="h-full bg-danger transition-all" style={{ width: `${(d.hp / d.maxHp) * 100}%` }} />
+              </div>
+              <span className="hud-chip mt-1 whitespace-nowrap text-[8px]">
+                <span className={d.boss ? "text-danger" : "text-ember"}>{d.name}</span>
+                <span className="text-arcyan"> ~{Math.round(d.dist)}m</span>
+              </span>
+            </div>
+          </div>
+        ))}
+
+        {/* tag card — who just shot you */}
+        {tagCard && (
+          <div className="absolute left-1/2 top-[15%] -translate-x-1/2">
+            <div className="glass glass-ember flex items-center gap-3 rounded-xl px-4 py-2.5">
+              <div className="font-display grid h-9 w-9 place-items-center rounded-full border border-danger/50 bg-danger/20 text-sm font-bold text-danger">
+                {tagCard.from.slice(0, 1).toUpperCase()}
+              </div>
+              <div>
+                <p className="font-display text-[8px] uppercase tracking-[0.3em] text-white/45">
+                  Kamu ditembak oleh
+                </p>
+                <p className="font-display text-sm font-bold leading-tight">{tagCard.from}</p>
+                <p className="text-[10px] text-white/50">
+                  {weaponById(tagCard.weaponId ?? "")?.name ?? tagCard.weaponId ?? "—"} · -{tagCard.damage} HP
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {lootTarget && (
           <div className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${lootTarget.cx * 100}%`, top: `${lootTarget.cy * 100}%` }}>
             <button
@@ -726,6 +803,16 @@ export default function GamePage() {
           </div>
         )}
 
+        {/* first-person weapon viewmodel */}
+        {me?.alive && (
+          <WeaponView
+            category={myWeapon?.category}
+            fireTick={fireTick}
+            reloading={me?.reloading}
+            flip={hud.fireLeft}
+          />
+        )}
+
         {/* bottom controls */}
         <div className={`safe-b absolute inset-x-0 bottom-0 flex items-end justify-between px-4 pb-4 ${hud.fireLeft ? "flex-row-reverse" : ""}`}>
           {/* left cluster */}
@@ -797,6 +884,42 @@ function haversineM(lat1: number, lon1: number, lat2: number, lon2: number) {
 function compassLabel(h: number) {
   const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
   return dirs[Math.round(h / 45) % 8];
+}
+
+/** quadcopter drone overlay for training mode */
+function DroneSprite({ boss, size }: { boss?: boolean; size: number }) {
+  const body = boss ? "#3a1015" : "#22262f";
+  const glow = boss ? "#ff2244" : "#ff5500";
+  return (
+    <svg
+      viewBox="0 0 100 64"
+      style={{ width: size, height: size * 0.64, filter: `drop-shadow(0 0 10px ${glow}88)` }}
+    >
+      {/* arms */}
+      <line x1="30" y1="30" x2="14" y2="16" stroke="#10131a" strokeWidth="5" strokeLinecap="round" />
+      <line x1="70" y1="30" x2="86" y2="16" stroke="#10131a" strokeWidth="5" strokeLinecap="round" />
+      <line x1="30" y1="34" x2="14" y2="48" stroke="#10131a" strokeWidth="5" strokeLinecap="round" />
+      <line x1="70" y1="34" x2="86" y2="48" stroke="#10131a" strokeWidth="5" strokeLinecap="round" />
+      {/* rotors */}
+      {[14, 86].flatMap((x) =>
+        [14, 50].map((y) => (
+          <g key={`${x}-${y}`}>
+            <ellipse cx={x} cy={y} rx="13" ry="4" fill={glow} opacity="0.35" />
+            <circle cx={x} cy={y} r="4.5" fill="#10131a" stroke={glow} strokeWidth="1.2" />
+          </g>
+        ))
+      )}
+      {/* body */}
+      <rect x="32" y="22" width="36" height="20" rx="7" fill={body} stroke="#10131a" strokeWidth="2" />
+      {/* eye / camera */}
+      <circle cx="50" cy="32" r="6" fill="#0a0c10" stroke={glow} strokeWidth="2" />
+      <circle cx="50" cy="32" r="2.4" fill={glow} />
+      {/* legs */}
+      <line x1="38" y1="42" x2="34" y2="52" stroke="#10131a" strokeWidth="3" strokeLinecap="round" />
+      <line x1="62" y1="42" x2="66" y2="52" stroke="#10131a" strokeWidth="3" strokeLinecap="round" />
+      {boss && <rect x="42" y="14" width="16" height="6" rx="2" fill={glow} />}
+    </svg>
+  );
 }
 
 function RadarCanvas({ targets, heading }: { targets: SeenTarget[]; heading: number | null }) {

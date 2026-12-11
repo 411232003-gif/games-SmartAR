@@ -87,6 +87,15 @@ body {
   pointer-events: none;
 }
 
+/* drone hover bob */
+@keyframes kstg-bob {
+  0%, 100% { transform: translateY(-4px); }
+  50% { transform: translateY(4px); }
+}
+.drone-bob {
+  animation: kstg-bob 2.2s ease-in-out infinite;
+}
+
 /* safe area helpers */
 .safe-b {
   padding-bottom: env(safe-area-inset-bottom, 0px);

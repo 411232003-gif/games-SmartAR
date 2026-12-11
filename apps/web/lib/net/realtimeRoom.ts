@@ -190,6 +190,7 @@ export class RealtimeRoom {
       ...raw,
       players: new Map(Object.entries(raw.players ?? {})),
       loot: new Map(Object.entries(raw.loot ?? {})),
+      drones: new Map(Object.entries(raw.drones ?? {})),
     };
     this.stateHandlers.forEach((cb) => cb());
   }
@@ -355,6 +356,8 @@ class HostSim {
   private zoneTimer: ReturnType<typeof setInterval> | null = null;
   private hbTimer: ReturnType<typeof setInterval> | null = null;
   private registryTimer: ReturnType<typeof setInterval> | null = null;
+  private droneTimer: ReturnType<typeof setInterval> | null = null;
+  private nextWaveAt = 0;
   private arena: { lat?: number; lng?: number; radiusM?: number };
   private opts: RoomJoinOptions;
   private timers: ReturnType<typeof setTimeout>[] = [];
@@ -377,8 +380,10 @@ class HostSim {
       hasArena: this.arena.lat != null && this.arena.lng != null,
       playersAlive: 0,
       winnerId: "",
+      wave: 0,
       players: new Map<string, any>(),
       loot: new Map<string, any>(),
+      drones: new Map<string, any>(),
     };
     this.spawnLoot();
   }
@@ -406,6 +411,7 @@ class HostSim {
       ...this.state,
       players: Object.fromEntries(this.state.players),
       loot: Object.fromEntries(this.state.loot),
+      drones: Object.fromEntries(this.state.drones),
     };
     const env: Envelope = { k: "state", p: raw };
     void this.room["post"](env);
@@ -480,6 +486,7 @@ class HostSim {
       ...this.state,
       players: Object.fromEntries(this.state.players),
       loot: Object.fromEntries(this.state.loot),
+      drones: Object.fromEntries(this.state.drones),
     };
   }
 
@@ -733,7 +740,33 @@ class HostSim {
     }
 
     let result: any = { hit: false, damage: 0, killed: false };
-    if (req.targetCode) {
+    const drone = req.targetCode ? this.state.drones.get(req.targetCode) : null;
+    if (drone) {
+      // training drones — no TARGET_SEEN required: aim accuracy comes from
+      // the client-reported aimError (same trust level as seen-checks)
+      const chance = hitChance(weapon, {
+        aimError: req.aimError,
+        distanceM: drone.dist,
+      });
+      if (Math.random() <= chance) {
+        const dmg = damageAtDistance(weapon, drone.dist);
+        drone.hp -= dmg;
+        p.damageDealt += dmg;
+        const killed = drone.hp <= 0;
+        result = {
+          targetId: drone.code,
+          targetName: drone.name,
+          hit: true,
+          damage: dmg,
+          killed,
+        };
+        if (killed) {
+          this.state.drones.delete(drone.code);
+          p.kills += 1;
+          this.emit(EVT.KILL_FEED, { text: `${p.name} menghancurkan ${drone.name}` });
+        }
+      }
+    } else if (req.targetCode) {
       const target = [...this.state.players.entries()].find(
         ([tsid, pl]: [string, any]) => pl.code === req.targetCode && tsid !== sid
       )?.[1];
@@ -779,6 +812,7 @@ class HostSim {
             EVT.YOU_WERE_HIT,
             {
               from: p.name,
+              weaponId: weapon.id,
               damage: applied.applied,
               hp: target.hp,
               armor: target.armor,
@@ -851,6 +885,80 @@ class HostSim {
     this.emitState();
   }
 
+  // ----- training drones (Light-Wars-style solo mode) -----
+
+  private startDrones() {
+    this.nextWaveAt = Date.now() + 2000; // breathing room after countdown
+    this.droneTimer = setInterval(() => this.tickDrones(), 700);
+  }
+
+  private nextDroneWave() {
+    const w = (this.state.wave += 1);
+    const boss = w % 5 === 0;
+    const count = boss ? 1 : Math.min(2 + w, 7);
+    for (let i = 0; i < count; i++) {
+      const code = `D${randCode(4)}`;
+      const maxHp = boss ? 240 : 40 + w * 10;
+      this.state.drones.set(code, {
+        code,
+        name: boss ? "BOSS DRONE" : `DRONE ${w}.${i + 1}`,
+        hp: maxHp,
+        maxHp,
+        x: 0.15 + Math.random() * 0.7, // normalized screen coords
+        y: 0.15 + Math.random() * 0.4,
+        w: boss ? 0.2 : 0.11,
+        h: boss ? 0.3 : 0.17,
+        dist: boss ? 10 + Math.random() * 10 : 5 + Math.random() * 20,
+        boss,
+        nextAtk: Date.now() + 3000 + Math.random() * 4000,
+      });
+    }
+    this.emit(EVT.KILL_FEED, {
+      text: boss ? `BOSS DRONE — gelombang ${w}` : `Gelombang ${w}: ${count} drone masuk`,
+    });
+    this.emitState();
+  }
+
+  private tickDrones() {
+    if (this.state.phase !== "live") return;
+    const now = Date.now();
+    if (this.state.drones.size === 0) {
+      if (!this.nextWaveAt) this.nextWaveAt = now + 3000;
+      if (now >= this.nextWaveAt) {
+        this.nextWaveAt = 0;
+        this.nextDroneWave();
+      }
+      return;
+    }
+    for (const d of this.state.drones.values()) {
+      d.x = Math.min(0.92, Math.max(0.08, d.x + (Math.random() - 0.5) * 0.05));
+      d.y = Math.min(0.65, Math.max(0.12, d.y + (Math.random() - 0.5) * 0.035));
+      d.dist = Math.min(40, Math.max(4, d.dist + (Math.random() - 0.5) * 2.5));
+      if (now >= d.nextAtk) {
+        d.nextAtk = now + (d.boss ? 2000 : 3500) + Math.random() * 3000;
+        this.droneStrike(d);
+      }
+    }
+    this.emitState();
+  }
+
+  private droneStrike(d: any) {
+    const alive = this.alivePlayers();
+    if (!alive.length) return;
+    const [sid, p] = alive[Math.floor(Math.random() * alive.length)];
+    const dmg = d.boss ? 14 + Math.floor(Math.random() * 10) : 5 + Math.floor(Math.random() * 7);
+    const applied = applyArmorAbsorb(p.hp, p.armor, dmg);
+    p.hp = applied.hp;
+    p.armor = applied.armor;
+    this.emit(
+      EVT.YOU_WERE_HIT,
+      { from: d.name, weaponId: "drone", damage: applied.applied, hp: p.hp, armor: p.armor },
+      sid
+    );
+    this.emit(EVT.KILL_FEED, { text: `${d.name} ▸ ${p.name} -${applied.applied}` });
+    if (p.hp <= 0) this.eliminate(sid, "", d.name);
+  }
+
   // ----- match lifecycle (identical to BattleRoom) -----
 
   private alivePlayers(): [string, any][] {
@@ -887,6 +995,7 @@ class HostSim {
     this.state.playersAlive = this.alivePlayers().length;
     this.emitState();
     this.scheduleZone();
+    if (this.state.mode === "training") this.startDrones();
     this.syncRegistry();
     this.timers.push(
       setTimeout(() => this.finishMatch(), GAME.MATCH_TIMEOUT_MIN * 60 * 1000)
@@ -954,7 +1063,7 @@ class HostSim {
     }, 1000);
   }
 
-  private eliminate(sid: string, bySessionId: string) {
+  private eliminate(sid: string, bySessionId: string, byNameOverride?: string) {
     const p = this.state.players.get(sid);
     if (!p || !p.alive) return;
     p.alive = false;
@@ -965,14 +1074,16 @@ class HostSim {
       playerId: sid,
       name: p.name,
       byId: bySessionId || null,
-      byName: killer?.name ?? "ZONE",
+      byName: killer?.name ?? byNameOverride ?? "ZONE",
       placement: p.placement,
     });
     this.state.playersAlive = this.alivePlayers().length;
 
     const joined = this.state.players.size;
     if (this.state.mode === "training") {
-      if (joined >= 2 && this.state.playersAlive <= 1) this.finishMatch();
+      // solo drone run ends when the player falls; group training ends like normal
+      if (this.state.playersAlive === 0 || (joined >= 2 && this.state.playersAlive <= 1))
+        this.finishMatch();
       this.emitState();
       return;
     }
@@ -1072,6 +1183,7 @@ class HostSim {
   dispose() {
     this.timers.forEach(clearTimeout);
     if (this.zoneTimer) clearInterval(this.zoneTimer);
+    if (this.droneTimer) clearInterval(this.droneTimer);
     if (this.hbTimer) clearInterval(this.hbTimer);
     if (this.registryTimer) clearInterval(this.registryTimer);
     const sb = getSupabase();

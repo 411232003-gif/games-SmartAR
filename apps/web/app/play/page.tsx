@@ -15,7 +15,7 @@ const MODES: { id: MatchMode; icon: typeof Users; desc: string }[] = [
   { id: "1v1", icon: Zap, desc: "Duel satu lawan satu" },
   { id: "2v2", icon: Users, desc: "Tim 2 lawan 2" },
   { id: "4v4", icon: Users, desc: "Squad 4 lawan 4" },
-  { id: "training", icon: GraduationCap, desc: "Latihan solo — tanpa musuh" },
+  { id: "training", icon: GraduationCap, desc: "Latihan solo — serbuan drone AR" },
 ];
 
 function PlayPageInner() {
