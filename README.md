@@ -13,7 +13,7 @@ damage dihitung **server** (server-authoritative), bukan di client.
 | Bagian | Teknologi |
 |---|---|
 | Frontend | Next.js 15, React 19, TypeScript, Tailwind, Framer Motion, lucide |
-| Multiplayer | Colyseus 0.16 + WebSocket (server terpisah, persistent process) |
+| Multiplayer | Supabase Realtime — host-authoritative, **tanpa game server** (`apps/game-server` Colyseus tersedia sbg opsi) |
 | Target detection | QR marker via jsQR (abstraction layer — bisa ditukar MediaPipe/AR.js) |
 | Database/Auth | Supabase (opsional — tanpa env, app jalan dalam **DEV MODE**) |
 | AI | Gemini API via route server-side (fallback offline rule-based) |
@@ -22,8 +22,8 @@ damage dihitung **server** (server-authoritative), bukan di client.
 ## Struktur
 
 ```
-apps/web            → Next.js (deploy ke Vercel)
-apps/game-server    → Colyseus server (deploy ke Render/Railway/Fly)
+apps/web            → Next.js (deploy ke Vercel) — termasuk HostSim wasit match
+apps/game-server    → Colyseus server (OPSIONAL — tidak dipakai arsitektur default)
 packages/shared     → types, data senjata/item, combat math, skema pesan
 supabase/           → migrations + seed.sql
 docs/               → dokumentasi detail
@@ -33,7 +33,7 @@ docs/               → dokumentasi detail
 
 ```bash
 npm install
-npm run dev          # menjalankan web (3000) + game server (2567) sekaligus
+npm run dev          # menjalankan web (3000) — multiplayer butuh env Supabase
 ```
 
 Buka http://localhost:3000 → login pakai callsign apa saja (DEV MODE) →
@@ -42,7 +42,7 @@ Arsenal → Play → buat room → Ready → Force Start → kamera.
 Untuk 2 pemain lokal: buka `http://localhost:3000` di dua tab/device dalam
 jaringan yang sama (pakai IP LAN untuk HP), join room yang sama.
 
-### Game server saja
+### Game server saja (opsional — fallback wasit terpisah)
 
 ```bash
 npm run dev:server         # tsx watch, port 2567
@@ -74,10 +74,10 @@ status integrasi).
 
 ## Verifikasi yang sudah lulus
 
-- `next build` production sukses (19 routes)
+- `next build` production sukses (20 routes)
 - `tsc --noEmit` bersih di shared, game-server, web
-- Simulasi 2 client Colyseus: join, ready, countdown, live, tembak,
-  damage server-side, eliminasi, matchEnd — semua PASS
+- Simulasi 2 client lewat Supabase Realtime produksi: buat room, join,
+  auto-team, ready, countdown, live, tembak, damage, hit event — semua PASS
 - Tembakan ke target yang tidak terlihat → ditolak (anti-cheat dasar)
 - Semua route mengembalikan 200 di production server
 
@@ -85,7 +85,7 @@ status integrasi).
 
 - Deteksi QR di kamera HP fisik (perlu device nyata + marker)
 - Geolocation safe-zone (perlu arena dengan lat/lng)
-- Supabase/Gemini/Firestore live (perlu API key)
+- Gemini/Firestore live (perlu API key — Supabase sudah live)
 - Load testing >10 pemain
 
 Lihat `docs/` untuk detail tiap subsistem.

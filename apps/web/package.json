@@ -13,7 +13,6 @@
     "@kasatgas/shared": "*",
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.45.4",
-    "colyseus.js": "^0.16.0",
     "framer-motion": "^11.11.9",
     "jsqr": "^1.4.0",
     "lucide-react": "^0.454.0",

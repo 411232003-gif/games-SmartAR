@@ -1,43 +1,23 @@
 "use client";
 
-import * as Colyseus from "colyseus.js";
-import { env } from "./env";
+/**
+ * Game "client" facade — serverless edition.
+ * Multiplayer runs over Supabase Realtime (RealtimeRoom), the room
+ * creator's device is the authoritative host. Same call surface as
+ * the old Colyseus client so pages don't change.
+ */
 
-let client: Colyseus.Client | null = null;
+import { RealtimeRoom, type RoomJoinOptions } from "./net/realtimeRoom";
 
-export function getGameClient(): Colyseus.Client {
-  if (!client) client = new Colyseus.Client(env.gameServerUrl);
-  return client;
-}
+export { listRooms, findRoomByCode, type ListedRoom } from "./net/registry";
 
-/** HTTP base of the game server (for the /api/rooms listing). */
-export function gameServerHttp(): string {
-  return env.gameServerUrl
-    .replace(/^ws(s?):\/\//, (_m, s) => (s ? "https://" : "http://"))
-    .replace(/\/$/, "");
-}
-
-export interface ListedRoom {
-  roomId: string;
-  clients: number;
-  maxClients: number;
-  metadata?: { roomCode?: string; mode?: string; phase?: string };
-}
-
-export async function listRooms(): Promise<ListedRoom[]> {
-  try {
-    const res = await fetch(`${gameServerHttp()}/api/rooms`, {
-      cache: "no-store",
-    });
-    if (!res.ok) return [];
-    return (await res.json()) as ListedRoom[];
-  } catch {
-    return [];
-  }
-}
-
-export async function findRoomByCode(code: string): Promise<ListedRoom | null> {
-  const rooms = await listRooms();
-  const c = code.trim().toUpperCase();
-  return rooms.find((r) => r.metadata?.roomCode === c) ?? null;
+export function getGameClient() {
+  return {
+    create: (_roomName: string, opts: RoomJoinOptions) =>
+      RealtimeRoom.create(opts),
+    joinOrCreate: (_roomName: string, opts: RoomJoinOptions) =>
+      RealtimeRoom.joinOrCreate(opts),
+    joinById: (roomId: string, opts: RoomJoinOptions) =>
+      RealtimeRoom.joinById(roomId, opts),
+  };
 }

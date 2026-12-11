@@ -1,21 +1,21 @@
 "use client";
 
-import type { Room } from "colyseus.js";
+import type { RealtimeRoom } from "./net/realtimeRoom";
 
 /**
- * Holds the active Colyseus room across SPA navigation
+ * Holds the active room across SPA navigation
  * (play → waiting room → match → results).
  */
-let activeRoom: Room | null = null;
+let activeRoom: RealtimeRoom | null = null;
 
-export function setActiveRoom(r: Room | null) {
+export function setActiveRoom(r: RealtimeRoom | null) {
   activeRoom = r;
   if (typeof window !== "undefined") {
     (window as any).__kstgRoom = r;
   }
 }
 
-export function getActiveRoom(): Room | null {
+export function getActiveRoom(): RealtimeRoom | null {
   if (activeRoom) return activeRoom;
   if (typeof window !== "undefined") return (window as any).__kstgRoom ?? null;
   return null;
